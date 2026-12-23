@@ -1,36 +1,103 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Merchant metrics
 
-## Getting Started
+Merchants want quick answers about their store, such as "Which jackets came back last week?" or "What is selling best before Black Friday?" This project defines the metrics they can ask about. Each metric is a function that takes a start date and an end date and calculates its result from the store's order history. A model will be connected next and will use these functions to answer.
 
-First, run the development server:
+The data is a Shopify order export covering May to October 2025, in [`data/`](data). Each row is one line item (a product and its quantity), so an order can span several rows.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Metrics and why they matter
+
+| Metric | Function | What it measures | Why merchants need it |
+|---|---|---|---|
+| Returns | `getReturns` | Returned items, by product and reason | Shows what is coming back and why. 8 of the 28 line items were returned, and 6 of those 8 were outerwear. |
+| Best sellers | `getBestSellers` | Units sold per product | Shows which products to consider reordering before Black Friday. |
+| Net sales | `getNetSales` | Total sales minus refunds | Shows what the store kept. Refunds took 1,116.94 of 3,098.35 in sales. |
+| Total orders | `getTotalOrders` | Unique orders | Shows whether demand is growing. 13 of the 20 orders came in October. |
+| Average order value | `getAverageOrderValue` | Total sales ÷ unique orders | Shows how much a typical order is worth. |
+| Repeat customer rate | `getRepeatCustomerRate` | Unique repeat customers ÷ all unique customers × 100 | Shows how many buyers had bought before, as a share that can be compared between periods. |
+
+Two supporting functions supply the figures behind these: `getTotalSales` and `getRepeatCustomers`.
+
+Returns are filtered by `return_date`, because an item can come back weeks after it was sold. Every other metric is filtered by `order_date`, so a refund reduces net sales in the period when the order was placed.
+
+The full definitions are in [`docs/metric-definitions.md`](docs/metric-definitions.md).
+
+## Date rule
+
+**"Today" is fixed at 27 October 2025**, the last day in the data. Using the real date would return zeros, because the export has no later orders.
+
+Weeks run Monday to Sunday, and both the start and end dates are included.
+
+| Phrase | Rule | Exact dates |
+|---|---|---|
+| Last week | Previous Monday to Sunday | 2025-10-20 to 2025-10-26 |
+| This week | Current Monday to today | 2025-10-27 to 2025-10-27 |
+| Last month | First to last day of the previous month | 2025-09-01 to 2025-09-30 |
+| This month | First day of the current month to today | 2025-10-01 to 2025-10-27 |
+
+The rules are in [`lib/date-ranges.ts`](lib/date-ranges.ts). If the export is replaced, update `DATA_TODAY` there.
+
+## Output for last week
+
+Each function's result for 20 to 26 October 2025, from `npm run metrics last-week`:
+
+```text
+Metrics from 2025-10-20 to 2025-10-26
+
+  Total sales               543.50
+  Total orders                   4
+  Returns                        4
+  Repeat customers               2
+  Repeat customer rate       50.0%
+  Average order value       135.88
+  Net sales                 469.50
+
+Best sellers
+┌─────────┬───────────┬───────────────────────────────┬──────────────┐
+│ (index) │ productId │ productTitle                  │ quantitySold │
+├─────────┼───────────┼───────────────────────────────┼──────────────┤
+│ 0       │ 'P-1010'  │ 'Wool Beanie'                 │ 3            │
+│ 1       │ 'P-1001'  │ 'Alpine Down Parka'           │ 1            │
+│ 2       │ 'P-1002'  │ 'Northridge Insulated Jacket' │ 1            │
+│ 3       │ 'P-1009'  │ 'Utility Chino'               │ 1            │
+│ 4       │ 'P-1011'  │ 'Leather Gloves'              │ 1            │
+└─────────┴───────────┴───────────────────────────────┴──────────────┘
+Returns by product
+┌─────────┬───────────┬───────────────────────────────┬─────────────────┬──────────┬───────────────────────────────────────────────┐
+│ (index) │ productId │ productTitle                  │ productCategory │ returned │ reasons                                       │
+├─────────┼───────────┼───────────────────────────────┼─────────────────┼──────────┼───────────────────────────────────────────────┤
+│ 0       │ 'P-1001'  │ 'Alpine Down Parka'           │ 'Outerwear'     │ 3        │ 'Too small (1), Too large (1), Defective (1)' │
+│ 1       │ 'P-1002'  │ 'Northridge Insulated Jacket' │ 'Outerwear'     │ 1        │ 'Too small (1)'                               │
+└─────────┴───────────┴───────────────────────────────┴─────────────────┴──────────┴───────────────────────────────────────────────┘
+Items ordered or returned in this range
+┌─────────┬─────────┬──────────────┬───────────┬────────┬───────────────────────────────┬─────┬──────────┬──────────────┬──────────┐
+│ (index) │ order   │ ordered      │ customer  │ repeat │ product                       │ qty │ total    │ returned     │ refund   │
+├─────────┼─────────┼──────────────┼───────────┼────────┼───────────────────────────────┼─────┼──────────┼──────────────┼──────────┤
+│ 0       │ '#2402' │ '2025-10-02' │ 'C-11187' │ false  │ 'Alpine Down Parka'           │ 1   │ '219.00' │ '2025-10-21' │ '219.00' │
+│ 1       │ '#2455' │ '2025-10-04' │ 'C-10642' │ true   │ 'Northridge Insulated Jacket' │ 1   │ '135.15' │ '2025-10-23' │ '135.15' │
+│ 2       │ '#2518' │ '2025-10-07' │ 'C-11309' │ false  │ 'Alpine Down Parka'           │ 1   │ '219.00' │ '2025-10-24' │ '219.00' │
+│ 3       │ '#2706' │ '2025-10-14' │ 'C-11276' │ false  │ 'Alpine Down Parka'           │ 1   │ '219.00' │ '2025-10-26' │ '219.00' │
+│ 4       │ '#2917' │ '2025-10-21' │ 'C-10642' │ true   │ 'Northridge Insulated Jacket' │ 1   │ '159.00' │ ''           │ '0.00'   │
+│ 5       │ '#2988' │ '2025-10-23' │ 'C-11087' │ false  │ 'Alpine Down Parka'           │ 1   │ '197.10' │ ''           │ '0.00'   │
+│ 6       │ '#2988' │ '2025-10-23' │ 'C-11087' │ false  │ 'Leather Gloves'              │ 1   │ '41.40'  │ ''           │ '0.00'   │
+│ 7       │ '#3054' │ '2025-10-25' │ 'C-10771' │ true   │ 'Wool Beanie'                 │ 3   │ '72.00'  │ ''           │ '0.00'   │
+│ 8       │ '#3102' │ '2025-10-26' │ 'C-11458' │ false  │ 'Utility Chino'               │ 1   │ '74.00'  │ '2025-10-27' │ '74.00'  │
+└─────────┴─────────┴──────────────┴───────────┴────────┴───────────────────────────────┴─────┴──────────┴──────────────┴──────────┘
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Four outerwear items came back: three Alpine Down Parkas and one Northridge Insulated Jacket. The last table lists the rows behind the numbers, so they can be checked by hand.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run it
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+You need Node.js 22.17 or later.
 
-## Learn More
+```bash
+npm install
+npm run metrics last-week
+npm run metrics 2025-10-01 2025-10-31
+```
 
-To learn more about Next.js, take a look at the following resources:
+The first metrics command uses a named range (`last-week`, `this-week`, `last-month` or `this-month`) and the second uses exact dates. With no range, it covers all the data.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## What the data cannot answer
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The export has no stock levels or supplier lead times. It can show what is selling, but not how much to reorder or by when. It also does not name a currency, so amounts have no symbol.
