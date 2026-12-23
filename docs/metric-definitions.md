@@ -15,6 +15,8 @@ Count unique `order_id` values.
 ### Returns
 Count line items where `returned` is true.
 
+Also break the count down by `product_id`, most returned first. Each product shows its title, category, number of returned line items, and the count for each `return_reason`.
+
 ### Repeat Customers
 Count unique customers marked `is_repeat_customer = true`.
 
@@ -28,10 +30,12 @@ Total sales minus total recorded refunds.
 
 All date ranges use inclusive start and end dates.
 
-- Last week: Previous Monday to Sunday.
-- This week: Current Monday to today.
-- Last month: First to last day of the previous calendar month.
-- This month: First day of the current month to today.
+The order history is a fixed export ending on 27 October 2025, so "today" means 2025-10-27, not the real current date. Update this date when the export is replaced.
+
+- Last week: Previous Monday to Sunday (2025-10-20 to 2025-10-26).
+- This week: Current Monday to today (2025-10-27 to 2025-10-27).
+- Last month: First to last day of the previous calendar month (2025-09-01 to 2025-09-30).
+- This month: First day of the current month to today (2025-10-01 to 2025-10-27).
 
 ## 3. Date Fields
 

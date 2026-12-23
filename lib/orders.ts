@@ -8,12 +8,14 @@ export type LineItem = {
   isRepeatCustomer: boolean;
   productId: string;
   productTitle: string;
+  productCategory: string;
   quantity: number;
   /** Money is held in integer cents so sums stay exact. */
   lineTotalCents: number;
   returned: boolean;
-  /** Empty when the item was not returned. */
+  /** Return date and reason are empty when the item was not returned. */
   returnDate: string;
+  returnReason: string;
   refundCents: number;
 };
 
@@ -66,10 +68,12 @@ function parseLineItems(csv: string): LineItem[] {
       isRepeatCustomer: text("is_repeat_customer") === "true",
       productId: text("product_id"),
       productTitle: text("product_title"),
+      productCategory: text("product_category"),
       quantity: number("quantity"),
       lineTotalCents: cents("line_total"),
       returned: text("returned") === "true",
       returnDate: text("return_date"),
+      returnReason: text("return_reason"),
       refundCents: cents("refund_amount"),
     };
   });

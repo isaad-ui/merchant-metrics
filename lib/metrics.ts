@@ -8,6 +8,17 @@ export type BestSeller = {
   quantitySold: number;
 };
 
+export type ReturnedProduct = {
+  productId: string;
+  productTitle: string;
+  productCategory: string;
+  returned: number;
+  /** Number of returned line items for each recorded reason. */
+  reasons: Record<string, number>;
+};
+
+export type Returns = { total: number; products: ReturnedProduct[] };
+
 export function getTotalSales(startDate: string, endDate: string): number {
   return salesCents(itemsOrdered(startDate, endDate)) / 100;
 }
@@ -40,12 +51,38 @@ export function getTotalOrders(startDate: string, endDate: string): number {
   return countOrders(itemsOrdered(startDate, endDate));
 }
 
-/** Returned line items, dated by when they were returned, not ordered. */
-export function getReturns(startDate: string, endDate: string): number {
+/**
+ * Returned line items, dated by when they were returned, not ordered: the
+ * total, then each product with its reasons, most returned first.
+ */
+export function getReturns(startDate: string, endDate: string): Returns {
   assertRange(startDate, endDate);
-  return getLineItems().filter(
+  const items = getLineItems().filter(
     (item) => item.returned && isWithin(item.returnDate, startDate, endDate),
-  ).length;
+  );
+
+  const products = new Map<string, ReturnedProduct>();
+  for (const item of items) {
+    const product = products.get(item.productId) ?? {
+      productId: item.productId,
+      productTitle: item.productTitle,
+      productCategory: item.productCategory,
+      returned: 0,
+      reasons: {},
+    };
+    product.returned += 1;
+    product.reasons[item.returnReason] =
+      (product.reasons[item.returnReason] ?? 0) + 1;
+    products.set(item.productId, product);
+  }
+
+  return {
+    total: items.length,
+    products: [...products.values()].sort(
+      (a, b) =>
+        b.returned - a.returned || a.productId.localeCompare(b.productId),
+    ),
+  };
 }
 
 export function getRepeatCustomers(startDate: string, endDate: string): number {

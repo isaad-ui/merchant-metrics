@@ -26,10 +26,12 @@ const { startDate, endDate } = first
 
 const money = (amount: number) => amount.toFixed(2);
 
+const returns = metrics.getReturns(startDate, endDate);
+
 const summary = {
   "Total sales": money(metrics.getTotalSales(startDate, endDate)),
   "Total orders": metrics.getTotalOrders(startDate, endDate),
-  Returns: metrics.getReturns(startDate, endDate),
+  Returns: returns.total,
   "Repeat customers": metrics.getRepeatCustomers(startDate, endDate),
   "Average order value": money(metrics.getAverageOrderValue(startDate, endDate)),
   "Net sales": money(metrics.getNetSales(startDate, endDate)),
@@ -42,6 +44,16 @@ for (const [name, value] of Object.entries(summary)) {
 
 console.log("\nBest sellers");
 console.table(metrics.getBestSellers(startDate, endDate));
+
+console.log("Returns by product");
+console.table(
+  returns.products.map(({ reasons, ...product }) => ({
+    ...product,
+    reasons: Object.entries(reasons)
+      .map(([reason, count]) => `${reason} (${count})`)
+      .join(", "),
+  })),
+);
 
 console.log("Items ordered or returned in this range");
 const inRange = (date: string) => date >= startDate && date <= endDate;
