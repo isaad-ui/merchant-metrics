@@ -93,6 +93,22 @@ export function getRepeatCustomers(startDate: string, endDate: string): number {
   ).size;
 }
 
+/**
+ * Repeat customers as a percentage (0 to 100) of all unique customers who
+ * ordered in the range. Unrounded. Returns 0 when the range has no orders.
+ */
+export function getRepeatCustomerRate(
+  startDate: string,
+  endDate: string,
+): number {
+  const customers = new Set(
+    itemsOrdered(startDate, endDate).map((item) => item.customerId),
+  ).size;
+  return customers === 0
+    ? 0
+    : (getRepeatCustomers(startDate, endDate) / customers) * 100;
+}
+
 /** Unrounded. Returns 0 when the range has no orders. */
 export function getAverageOrderValue(
   startDate: string,

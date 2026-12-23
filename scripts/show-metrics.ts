@@ -33,6 +33,7 @@ const summary = {
   "Total orders": metrics.getTotalOrders(startDate, endDate),
   Returns: returns.total,
   "Repeat customers": metrics.getRepeatCustomers(startDate, endDate),
+  "Repeat customer rate": `${metrics.getRepeatCustomerRate(startDate, endDate).toFixed(1)}%`,
   "Average order value": money(metrics.getAverageOrderValue(startDate, endDate)),
   "Net sales": money(metrics.getNetSales(startDate, endDate)),
 };

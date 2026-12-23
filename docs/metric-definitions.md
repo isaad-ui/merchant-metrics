@@ -20,6 +20,9 @@ Also break the count down by `product_id`, most returned first. Each product sho
 ### Repeat Customers
 Count unique customers marked `is_repeat_customer = true`.
 
+### Repeat Customer Rate
+Repeat customers divided by all unique customers who ordered in the same date range, times 100. If there are no orders, the rate is 0.
+
 ### Average Order Value
 Total sales divided by the number of unique orders.
 
