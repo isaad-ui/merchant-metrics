@@ -124,7 +124,7 @@ This prints the tool call, the chart data and the answer as they arrive. Apps ca
 
 ### Tools in merchants' words
 
-The descriptions in [`lib/metric-tools.ts`](lib/metric-tools.ts) are based on 30 merchant report requests from 27 October 2025, including their spelling and shorthand.
+The descriptions in [`lib/metric-tools.ts`](lib/metric-tools.ts) are based on the [30 merchant report requests](<data/Monday custom report requests, sampled extract.xlsx>) from 27 October 2025, including their spelling and shorthand.
 
 | Tool | Merchants ask |
 |---|---|
