@@ -1,7 +1,7 @@
 // Wraps each metric function as a tool. The descriptions use the words
 // merchants use in their Monday report requests, so the model can match a
 // question to a metric. Results are shaped so a chart can be drawn from them.
-import { tool } from "ai";
+import { tool, type InferUITools, type UIDataTypes, type UIMessage } from "ai";
 import { z } from "zod";
 import {
   DATA_START,
@@ -15,10 +15,29 @@ export type ChartResult = {
   metric: string;
   startDate: string;
   endDate: string;
-  chart: "number" | "line" | "bar";
+  /**
+   * - number: one figure
+   * - line: an amount or rate over time
+   * - column: a count per day, week or month
+   * - stacked: total sales per period, split into kept and refunded
+   * - bar: named things ranked against each other
+   */
+  chart: "number" | "line" | "column" | "stacked" | "bar";
   unit: "money" | "count" | "percent";
-  /** One entry per bar or point. Extra fields add detail to `value`. */
-  data: ({ label: string; value: number } & Record<string, unknown>)[];
+  /** One entry per bar or point. */
+  data: ChartPoint[];
+};
+
+export type ChartPoint = {
+  label: string;
+  /** Null when there is nothing to measure, such as a rate with no orders. */
+  value: number | null;
+  totalSales?: number;
+  refunds?: number;
+  orders?: number;
+  repeatCustomers?: number;
+  category?: string;
+  reasons?: Record<string, number>;
 };
 
 const DATA_END = getThisWeek().endDate;
@@ -63,15 +82,16 @@ const round = (value: number) => Math.round(value * 100) / 100;
 function overTime(
   metric: string,
   unit: ChartResult["unit"],
+  trendChart: "line" | "column" | "stacked",
   { startDate, endDate, groupBy }: z.infer<typeof trendInput>,
-  measure: (range: DateRange) => { value: number } & Record<string, unknown>,
+  measure: (range: DateRange) => Omit<ChartPoint, "label">,
 ): ChartResult {
   const range = { startDate, endDate };
   const periods = groupBy === "total" ? [range] : splitRange(range, groupBy);
   return {
     metric,
     ...range,
-    chart: groupBy === "total" ? "number" : "line",
+    chart: groupBy === "total" ? "number" : trendChart,
     unit,
     data: periods.map((period) => ({
       label:
@@ -103,7 +123,7 @@ export function createMetricTools() {
         "How much the store sold, before refunds. For questions like 'revenue last month', 'sales by week', 'sales per day', 'total sales for each week' or 'sales have been weird lately, what's going on'. Covers the whole store: it cannot split sales by product or category.",
       inputSchema: trendInput,
       execute: once((input) =>
-        overTime("Total sales", "money", input, (range) => ({
+        overTime("Total sales", "money", "line", input, (range) => ({
           value: metrics.getTotalSales(range.startDate, range.endDate),
         }))),
     }),
@@ -113,7 +133,7 @@ export function createMetricTools() {
         "How much the store kept after refunds, shown next to total sales and refunds. For questions like 'are returns eating my sales', 'sales and returns on one chart' or 'what did we make after refunds'. A refund counts on the day the order was placed. Covers the whole store: it cannot split sales by product or category.",
       inputSchema: trendInput,
       execute: once((input) =>
-        overTime("Net sales", "money", input, (range) => {
+        overTime("Net sales", "money", "stacked", input, (range) => {
           const total = metrics.getTotalSales(range.startDate, range.endDate);
           const net = metrics.getNetSales(range.startDate, range.endDate);
           return { value: net, totalSales: total, refunds: round(total - net) };
@@ -125,7 +145,7 @@ export function createMetricTools() {
         "How many orders came in. For questions like 'how many orders did we get last week', 'are orders picking up' or 'orders per day'.",
       inputSchema: trendInput,
       execute: once((input) =>
-        overTime("Total orders", "count", input, (range) => ({
+        overTime("Total orders", "count", "column", input, (range) => ({
           value: metrics.getTotalOrders(range.startDate, range.endDate),
         }))),
     }),
@@ -135,12 +155,14 @@ export function createMetricTools() {
         "How much a typical order is worth. For questions like 'average order size', 'AOV', 'basket size' or 'how much do people spend per order'.",
       inputSchema: trendInput,
       execute: once((input) =>
-        overTime("Average order value", "money", input, (range) => ({
-          value: round(
-            metrics.getAverageOrderValue(range.startDate, range.endDate),
-          ),
-          orders: metrics.getTotalOrders(range.startDate, range.endDate),
-        }))),
+        overTime("Average order value", "money", "line", input, (range) => {
+          const orders = metrics.getTotalOrders(range.startDate, range.endDate);
+          const value = metrics.getAverageOrderValue(
+            range.startDate,
+            range.endDate,
+          );
+          return { value: orders ? round(value) : null, orders };
+        })),
     }),
 
     bestSellers: tool({
@@ -192,6 +214,7 @@ export function createMetricTools() {
           return overTime(
             metric,
             "count",
+            "column",
             { startDate, endDate, groupBy },
             (range) => ({
               value: returned(range).reduce((sum, item) => sum + item.returned, 0),
@@ -233,15 +256,27 @@ export function createMetricTools() {
         "What share of buyers had bought from the store before, with how many there were. For questions like 'are repeat customers growing', 'repeat customer share by month', 'what % are returning customers' or 'are more people ordering a second time'. 'Returning customers' means people buying again, not product returns. It cannot say how many times someone came back.",
       inputSchema: trendInput,
       execute: once((input) =>
-        overTime("Repeat customer rate", "percent", input, (range) => ({
-          value: round(
-            metrics.getRepeatCustomerRate(range.startDate, range.endDate),
-          ),
-          repeatCustomers: metrics.getRepeatCustomers(
+        overTime("Repeat customer rate", "percent", "line", input, (range) => {
+          const orders = metrics.getTotalOrders(range.startDate, range.endDate);
+          const rate = metrics.getRepeatCustomerRate(
             range.startDate,
             range.endDate,
-          ),
-        }))),
+          );
+          return {
+            value: orders ? round(rate) : null,
+            repeatCustomers: metrics.getRepeatCustomers(
+              range.startDate,
+              range.endDate,
+            ),
+            orders,
+          };
+        })),
     }),
   };
 }
+
+export type ChatMessage = UIMessage<
+  unknown,
+  UIDataTypes,
+  InferUITools<ReturnType<typeof createMetricTools>>
+>;

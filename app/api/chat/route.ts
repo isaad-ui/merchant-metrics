@@ -40,7 +40,10 @@ export async function POST(request: Request) {
         .filter(Boolean),
     }),
     instructions: chatInstructions,
-    messages: await convertToModelMessages(validated.data),
+    messages: await convertToModelMessages(validated.data, {
+      // A stopped answer can leave a tool call without a result.
+      ignoreIncompleteToolCalls: true,
+    }),
     tools: createMetricTools(),
     // Step 1 may call one tool. Step 2 can only write the answer.
     stopWhen: isStepCount(2),

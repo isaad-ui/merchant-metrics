@@ -1,0 +1,195 @@
+"use client";
+
+import { useChat } from "@ai-sdk/react";
+import { isToolUIPart } from "ai";
+import { useState } from "react";
+import type { ChartResult, ChatMessage } from "@/lib/metric-tools";
+import { Chart, ChartSkeleton } from "./charts";
+
+const EXAMPLES = [
+  "Which jackets came back last week?",
+  "What sold best this season?",
+  "Sales by week, last 8 weeks",
+  "Are returns eating my sales? Show it by month",
+  "Repeat customer share by month",
+];
+
+type Turn = { id: string; question: string; answer: ChatMessage[] };
+
+export function Dashboard() {
+  const [input, setInput] = useState("");
+  const { messages, sendMessage, regenerate, stop, status, error } =
+    useChat<ChatMessage>();
+  const busy = status === "submitted" || status === "streaming";
+
+  function ask(question: string) {
+    if (busy || !question.trim()) return;
+    sendMessage({ text: question.trim() });
+    setInput("");
+  }
+
+  const turns = groupTurns(messages);
+
+  return (
+    <>
+      <form
+        className="mt-6 flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          ask(input);
+        }}
+      >
+        <input
+          aria-label="Your question"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          placeholder="Which jackets came back last week?"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-4 py-3 placeholder:text-muted"
+        />
+        {busy ? (
+          <button
+            type="button"
+            onClick={stop}
+            className="w-20 rounded-lg border border-line bg-surface font-medium"
+          >
+            Stop
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="w-20 rounded-lg bg-foreground font-medium text-background"
+          >
+            Ask
+          </button>
+        )}
+      </form>
+
+      <div className="mt-3 flex flex-wrap gap-2 text-sm">
+        {EXAMPLES.map((example) => (
+          <button
+            key={example}
+            type="button"
+            disabled={busy}
+            onClick={() => ask(example)}
+            className="rounded-full border border-line px-3 py-1.5 text-left hover:bg-surface disabled:opacity-50"
+          >
+            {example}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-8 space-y-4">
+        {turns
+          .map((turn, index) => {
+            const latest = index === turns.length - 1;
+            return (
+              <Answer
+                key={turn.id}
+                turn={turn}
+                loading={latest && busy}
+                error={latest ? error : undefined}
+                onRetry={() => regenerate()}
+              />
+            );
+          })
+          .reverse()}
+      </div>
+    </>
+  );
+}
+
+function Answer({
+  turn,
+  loading,
+  error,
+  onRetry,
+}: {
+  turn: Turn;
+  loading: boolean;
+  error?: Error;
+  onRetry: () => void;
+}) {
+  const parts = turn.answer.flatMap((message) => message.parts);
+  const text = parts
+    .map((part) => (part.type === "text" ? part.text : ""))
+    .join("")
+    .trim();
+  const tools = parts.filter(isToolUIPart);
+  const done = tools.find((part) => part.state === "output-available");
+  const chart = done?.output as ChartResult | undefined;
+  const failed =
+    !chart && tools.some((part) => part.state === "output-error");
+
+  return (
+    <article
+      aria-busy={loading}
+      className="rounded-xl bg-surface p-4 sm:p-6"
+    >
+      <h2 className="text-lg font-semibold">{turn.question}</h2>
+      {chart ? (
+        <Chart result={chart} />
+      ) : (
+        loading &&
+        !text && (
+          <ChartSkeleton
+            label={tools.length ? "Drawing your chart…" : "Reading your orders…"}
+          />
+        )
+      )}
+      <div aria-live="polite">
+        {text ? (
+          <p className="mt-4 whitespace-pre-line">{text}</p>
+        ) : (
+          chart &&
+          loading && <p className="mt-4 text-muted">Writing the summary…</p>
+        )}
+        {!loading && !error && !text && !chart && (
+          <p className="mt-3 text-muted">
+            {failed
+              ? "The orders could not be read for those dates. Try asking for dates between 1 May and 27 October 2025."
+              : "No answer came back. Try asking again."}
+          </p>
+        )}
+      </div>
+      {error && (
+        <div role="alert" className="mt-4 flex flex-wrap items-center gap-3">
+          <p>{errorText(error)}</p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="rounded-lg border border-line px-3 py-1.5 text-sm font-medium"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+/** Each question with the reply that followed it. */
+function groupTurns(messages: ChatMessage[]): Turn[] {
+  const turns: Turn[] = [];
+  for (const message of messages) {
+    if (message.role === "user") {
+      const question = message.parts
+        .map((part) => (part.type === "text" ? part.text : ""))
+        .join("");
+      turns.push({ id: message.id, question, answer: [] });
+    } else {
+      turns.at(-1)?.answer.push(message);
+    }
+  }
+  return turns;
+}
+
+/** The route sends plain text mid-stream, or JSON when it refuses a request. */
+function errorText({ message }: Error): string {
+  try {
+    return JSON.parse(message).error ?? message;
+  } catch {
+    return message === "Failed to fetch"
+      ? "Could not reach the server. Check your connection."
+      : message;
+  }
+}

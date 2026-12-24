@@ -11,6 +11,7 @@
     "ask": "node --experimental-strip-types --no-warnings scripts/ask.ts"
   },
   "dependencies": {
+    "@ai-sdk/react": "^4.0.216",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "ai": "^7.1.20",
     "next": "16.5.3",

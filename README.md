@@ -98,6 +98,34 @@ npm run metrics 2025-10-01 2025-10-31
 
 The first metrics command uses a named range (`last-week`, `this-week`, `last-month` or `this-month`) and the second uses exact dates. With no range, it covers all the data.
 
+## Dashboard
+
+The home page is the dashboard. A merchant types a question, such as "Which jackets came back last week?", and the answer is drawn as a chart with a short summary underneath.
+
+### Chart shape for each metric
+
+| Metric | Shape | Why |
+|---|---|---|
+| Returns by product or category | Horizontal bars | Ranks what comes back most. Long product names fit, with the reasons beside them. |
+| Best sellers | Horizontal bars | Ranks products by units sold, so the reorder candidates are at the top. |
+| Total sales over time | Line | Shows whether sales are rising or falling. |
+| Net sales over time | Stacked columns | Splits each period's sales into kept and refunded, so it is clear how much returns cost. |
+| Total orders over time | Columns | Orders are separate counts, so each period gets its own column. |
+| Returns over time | Columns | Returned items are separate counts too. |
+| Average order value over time | Line | Shows how a typical order changes. A period with no orders leaves a gap instead of a false zero. |
+| Repeat customer rate over time | Line, 0 to 100% | Shows how a share changes on a fixed scale. A note appears when points rest on fewer than 5 orders. |
+| One total for the whole period | Large number | A single figure needs no chart. |
+
+The shape is set in [`lib/metric-tools.ts`](lib/metric-tools.ts), not chosen by the model, so the same question type always looks the same. The charts are drawn in [`app/charts.tsx`](app/charts.tsx).
+
+### While an answer streams in
+
+1. A pulsing placeholder chart appears as soon as the question is sent.
+2. The real chart replaces it when the order data arrives, before the summary is written.
+3. The summary streams in below the chart.
+
+If a question cannot be answered, the placeholder gives way to a sentence saying what is missing. If the free models are busy, a "Try again" button appears.
+
 ## Chat route
 
 `POST /api/chat` takes a merchant's question, lets the model call one metric tool with exact dates, and streams back the chart data and a short answer. The code is in [`app/api/chat/route.ts`](app/api/chat/route.ts).
@@ -110,13 +138,13 @@ The first metrics command uses a named range (`last-week`, `this-week`, `last-mo
 
 ### Ask a question
 
+Run `npm run dev` and open [localhost:3000](http://localhost:3000). To ask from the terminal instead, keep that running and use a second terminal:
+
 ```bash
-npm run dev
-# in a second terminal
 npm run ask "which jackets came back last week"
 ```
 
-This prints the tool call, the chart data and the answer as they arrive. Apps can call the route with `useChat` from the Vercel AI SDK, or send the same request directly:
+This prints the tool call, the chart data and the answer as they arrive. The dashboard calls the route with `useChat` from the Vercel AI SDK. You can also send the same request directly:
 
 ```json
 { "messages": [{ "id": "1", "role": "user", "parts": [{ "type": "text", "text": "which jackets came back last week" }] }] }
@@ -161,7 +189,7 @@ For "which jackets came back last week", the `returns` tool gives:
 }
 ```
 
-`chart` suggests how to draw it: `bar`, `line` or `number`.
+`chart` tells the page how to draw it: `bar`, `line`, `column`, `stacked` or `number`.
 
 ### Questions it cannot answer
 
