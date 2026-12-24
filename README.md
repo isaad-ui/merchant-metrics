@@ -4,6 +4,8 @@ Merchants want quick answers about their store, such as "Which jackets came back
 
 The data is a Shopify order export covering May to October 2025, in [`data/`](data). Each row is one line item (a product and its quantity), so an order can span several rows.
 
+**Live dashboard:** [merchant-metrics-rho.vercel.app](https://merchant-metrics-rho.vercel.app). It opens for anyone, with no sign-in.
+
 ## Metrics and why they matter
 
 | Metric | Function | What it measures | Why merchants need it |
@@ -97,6 +99,45 @@ npm run metrics 2025-10-01 2025-10-31
 ```
 
 The first metrics command uses a named range (`last-week`, `this-week`, `last-month` or `this-month`) and the second uses exact dates. With no range, it covers all the data.
+
+## Live deployment
+
+The dashboard runs on Vercel, deployed from the `main` branch of this repo.
+
+### Deployment instruction
+
+> Put my `merchant-metrics` dashboard live on Vercel from its GitHub repo. Set `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` and `OPENROUTER_FALLBACK_MODELS` as environment variables, and never commit the key. Make the live page open for anyone without signing in. Then ask it about winter jacket returns and five of Erik Vogt's acceptance questions, time the first chart for each, and record the real results in the README, including anything that fails.
+
+Claude Code gave the setup steps, ran the questions on the live page and recorded the results. The import, the environment variables and the deploy were done on the Vercel website.
+
+### Acceptance results
+
+Run on the live page on 24 December 2026, in a new browser session with no sign-in. These are 6 of the 20 questions in Erik Vogt's acceptance set: one on winter jackets, one for each other main metric, and one the data cannot answer.
+
+| ID | Question | Tool called | Dates sent | Correct call | No crash | First chart |
+|---|---|---|---|---|---|---|
+| AQ-03 | which jackets came back the most last week | `returns` | 2025-10-20 to 2025-10-26 | Yes | Yes | 2.8 s |
+| AQ-02 | best sellers this season | `bestSellers` | 2025-09-01 to 2025-10-27 | Yes | Yes | 2.5 s |
+| AQ-13 | revenue by wk recently | `totalSales` | 2025-09-28 to 2025-10-27 | Yes | Yes | 3.3 s |
+| AQ-08 | how are returns doing | `returns` | 2025-09-28 to 2025-10-27 | Yes | Yes | 4.2 s |
+| AQ-18 | repeat customer share | `repeatCustomerRate` | 2025-09-28 to 2025-10-27 | Yes | Yes | 5.0 s (just over) |
+| AQ-07 | what's my ad spend on Meta this month | None | None | Not yet tested | Yes | No answer: daily model limit reached |
+
+**Winter jacket returns:** 4 came back in the week of 20 to 26 October: 3 Alpine Down Parkas (too small, too large, defective) and 1 Northridge Insulated Jacket (too small).
+
+**Against Erik's pass marks:**
+
+- **Correct calls:** 5 of the 6 questions run. The pass mark is 18 of all 20, so this is not a full pass.
+- **Crashes:** none.
+- **First chart under 5.0 seconds:** 4 of the 5 charts. AQ-18 took 5.004 seconds.
+
+**Known gaps:**
+
+- The free OpenRouter account allows 50 requests a day, about 25 questions. After that, the page says the models are busy until midnight UTC.
+- Sales cannot be split by sales channel (AQ-01, AQ-17), and repeat customers cannot be filtered by product (AQ-14).
+- "Last 30 days" ends on 27 October here, but on 26 October in Erik's set (AQ-01).
+- The order history has no hoodies or boots (AQ-06, AQ-12).
+- The model writes the summary under each chart and can word it loosely. For AQ-02 it said "orders" where the chart shows units.
 
 ## Dashboard
 
