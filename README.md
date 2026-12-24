@@ -102,6 +102,8 @@ The first metrics command uses a named range (`last-week`, `this-week`, `last-mo
 
 The home page is the dashboard. A merchant types a question, such as "Which jackets came back last week?", and the answer is drawn as a chart with a short summary underneath.
 
+![The dashboard answering "Which jackets came back last week?" with a table of four returned items: three Alpine Down Parkas and one Northridge Insulated Jacket](docs/dashboard.png)
+
 ### Chart shape for each metric
 
 | Metric | Shape | Why |
