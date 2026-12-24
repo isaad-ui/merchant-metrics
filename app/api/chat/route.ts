@@ -1,0 +1,65 @@
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import {
+  APICallError,
+  convertToModelMessages,
+  createUIMessageStreamResponse,
+  isStepCount,
+  RetryError,
+  safeValidateUIMessages,
+  streamText,
+  toUIMessageStream,
+} from "ai";
+import { chatInstructions } from "@/lib/chat-instructions";
+import { createMetricTools } from "@/lib/metric-tools";
+
+export async function POST(request: Request) {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  const modelId = process.env.OPENROUTER_MODEL;
+  if (!apiKey || !modelId) {
+    return Response.json(
+      { error: "Set OPENROUTER_API_KEY and OPENROUTER_MODEL in .env.local." },
+      { status: 500 },
+    );
+  }
+
+  const body = await request.json().catch(() => null);
+  const validated = await safeValidateUIMessages({ messages: body?.messages });
+  if (!validated.success) {
+    return Response.json(
+      { error: "Send { messages } as AI SDK UI messages." },
+      { status: 400 },
+    );
+  }
+
+  const result = streamText({
+    model: createOpenRouter({ apiKey }).chat(modelId, {
+      parallelToolCalls: false,
+    }),
+    instructions: chatInstructions,
+    messages: await convertToModelMessages(validated.data),
+    tools: createMetricTools(),
+    // Step 1 may call one tool. Step 2 can only write the answer.
+    stopWhen: isStepCount(2),
+    prepareStep: ({ stepNumber }) =>
+      stepNumber === 0 ? {} : { toolChoice: "none" },
+    abortSignal: request.signal,
+  });
+
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({
+      stream: result.stream,
+      sendReasoning: false,
+      onError: describeError,
+    }),
+  });
+}
+
+function describeError(error: unknown): string {
+  console.error(error);
+  const cause = RetryError.isInstance(error) ? error.lastError : error;
+  const status = APICallError.isInstance(cause) ? cause.statusCode : undefined;
+  if (status === 401) return "OpenRouter rejected the API key.";
+  if (status === 404) return "OpenRouter could not find or use this model.";
+  if (status === 429) return "The free model is busy. Try again in a minute.";
+  return "Something went wrong while answering. Please try again.";
+}

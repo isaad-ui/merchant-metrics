@@ -6,7 +6,12 @@
  */
 export const DATA_TODAY = new Date(2025, 9, 27);
 
+/** First day the order history covers. */
+export const DATA_START = "2025-05-01";
+
 export type DateRange = { startDate: string; endDate: string };
+
+export type Interval = "day" | "week" | "month";
 
 export function getLastWeek(today = DATA_TODAY): DateRange {
   const monday = daysSinceMonday(today);
@@ -37,6 +42,45 @@ export function getThisMonth(today = DATA_TODAY): DateRange {
     startDate: dayInMonthOf(today, 1),
     endDate: dayInMonthOf(today, today.getDate()),
   };
+}
+
+/** The last `days` days, counting today. */
+export function getLastDays(days: number, today = DATA_TODAY): DateRange {
+  return {
+    startDate: dayInMonthOf(today, today.getDate() - days + 1),
+    endDate: dayInMonthOf(today, today.getDate()),
+  };
+}
+
+/** The last `weeks` full Monday to Sunday weeks, ending with last week. */
+export function getLastWeeks(weeks: number, today = DATA_TODAY): DateRange {
+  const monday = today.getDate() - daysSinceMonday(today);
+  return {
+    startDate: dayInMonthOf(today, monday - 7 * weeks),
+    endDate: dayInMonthOf(today, monday - 1),
+  };
+}
+
+/** Consecutive days, weeks or months covering the range, cut to its ends. */
+export function splitRange(
+  { startDate, endDate }: DateRange,
+  interval: Interval,
+): DateRange[] {
+  const ranges: DateRange[] = [];
+  let start = startDate;
+  while (start <= endDate) {
+    const [year, month, day] = start.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    const last = {
+      day: day,
+      week: day + 6 - daysSinceMonday(date),
+      month: new Date(year, month, 0).getDate(),
+    }[interval];
+    const end = dayInMonthOf(date, last);
+    ranges.push({ startDate: start, endDate: end < endDate ? end : endDate });
+    start = dayInMonthOf(date, last + 1);
+  }
+  return ranges;
 }
 
 function daysSinceMonday(date: Date): number {

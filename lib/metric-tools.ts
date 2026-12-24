@@ -1,0 +1,247 @@
+// Wraps each metric function as a tool. The descriptions use the words
+// merchants use in their Monday report requests, so the model can match a
+// question to a metric. Results are shaped so a chart can be drawn from them.
+import { tool } from "ai";
+import { z } from "zod";
+import {
+  DATA_START,
+  getThisWeek,
+  splitRange,
+  type DateRange,
+} from "./date-ranges.ts";
+import * as metrics from "./metrics.ts";
+
+export type ChartResult = {
+  metric: string;
+  startDate: string;
+  endDate: string;
+  chart: "number" | "line" | "bar";
+  unit: "money" | "count" | "percent";
+  /** One entry per bar or point. Extra fields add detail to `value`. */
+  data: ({ label: string; value: number } & Record<string, unknown>)[];
+};
+
+const DATA_END = getThisWeek().endDate;
+
+const isoDate = (description: string) =>
+  z
+    .string()
+    .refine((date) => {
+      const parsed = new Date(`${date}T00:00:00Z`);
+      return (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date
+      );
+    }, "Use a real date written as YYYY-MM-DD.")
+    .refine(
+      (date) => date >= DATA_START && date <= DATA_END,
+      `The order history only covers ${DATA_START} to ${DATA_END}.`,
+    )
+    .describe(`${description}, as YYYY-MM-DD. Included in the result.`);
+
+const dates = {
+  startDate: isoDate("First day"),
+  endDate: isoDate("Last day"),
+};
+
+const interval = z
+  .enum(["total", "day", "week", "month"])
+  .describe(
+    "Use day, week or month for a trend, such as 'by week', 'per day' or 'is it growing'. Otherwise use total.",
+  );
+
+const inOrder = ({ startDate, endDate }: DateRange) => startDate <= endDate;
+const orderMessage = "startDate must be on or before endDate.";
+
+const trendInput = z
+  .object({ ...dates, groupBy: interval })
+  .refine(inOrder, orderMessage);
+
+const round = (value: number) => Math.round(value * 100) / 100;
+
+/** One number for the whole range, or one point per day, week or month. */
+function overTime(
+  metric: string,
+  unit: ChartResult["unit"],
+  { startDate, endDate, groupBy }: z.infer<typeof trendInput>,
+  measure: (range: DateRange) => { value: number } & Record<string, unknown>,
+): ChartResult {
+  const range = { startDate, endDate };
+  const periods = groupBy === "total" ? [range] : splitRange(range, groupBy);
+  return {
+    metric,
+    ...range,
+    chart: groupBy === "total" ? "number" : "line",
+    unit,
+    data: periods.map((period) => ({
+      label:
+        period.startDate === period.endDate
+          ? period.startDate
+          : `${period.startDate} to ${period.endDate}`,
+      ...measure(period),
+    })),
+  };
+}
+
+/**
+ * Build a fresh set for each question: once one tool has run, any other call
+ * is refused, even if a model ignores the request not to call in parallel.
+ */
+export function createMetricTools() {
+  let used = false;
+  const once =
+    <Input>(run: (input: Input) => ChartResult) =>
+    (input: Input): ChartResult => {
+      if (used) throw new Error("Only one tool call is allowed per question.");
+      used = true;
+      return run(input);
+    };
+
+  return {
+    totalSales: tool({
+      description:
+        "How much the store sold, before refunds. For questions like 'revenue last month', 'sales by week', 'sales per day', 'total sales for each week' or 'sales have been weird lately, what's going on'. Covers the whole store: it cannot split sales by product or category.",
+      inputSchema: trendInput,
+      execute: once((input) =>
+        overTime("Total sales", "money", input, (range) => ({
+          value: metrics.getTotalSales(range.startDate, range.endDate),
+        }))),
+    }),
+
+    netSales: tool({
+      description:
+        "How much the store kept after refunds, shown next to total sales and refunds. For questions like 'are returns eating my sales', 'sales and returns on one chart' or 'what did we make after refunds'. A refund counts on the day the order was placed. Covers the whole store: it cannot split sales by product or category.",
+      inputSchema: trendInput,
+      execute: once((input) =>
+        overTime("Net sales", "money", input, (range) => {
+          const total = metrics.getTotalSales(range.startDate, range.endDate);
+          const net = metrics.getNetSales(range.startDate, range.endDate);
+          return { value: net, totalSales: total, refunds: round(total - net) };
+        })),
+    }),
+
+    totalOrders: tool({
+      description:
+        "How many orders came in. For questions like 'how many orders did we get last week', 'are orders picking up' or 'orders per day'.",
+      inputSchema: trendInput,
+      execute: once((input) =>
+        overTime("Total orders", "count", input, (range) => ({
+          value: metrics.getTotalOrders(range.startDate, range.endDate),
+        }))),
+    }),
+
+    averageOrderValue: tool({
+      description:
+        "How much a typical order is worth. For questions like 'average order size', 'AOV', 'basket size' or 'how much do people spend per order'.",
+      inputSchema: trendInput,
+      execute: once((input) =>
+        overTime("Average order value", "money", input, (range) => ({
+          value: round(
+            metrics.getAverageOrderValue(range.startDate, range.endDate),
+          ),
+          orders: metrics.getTotalOrders(range.startDate, range.endDate),
+        }))),
+    }),
+
+    bestSellers: tool({
+      description:
+        "Which products sold the most, ranked by units sold. For questions like 'top products', 'best seller since summer', 'what sold best this season' or 'what should I reorder before Black Friday / BFCM'. It ranks by units, not by revenue, and does not know stock levels.",
+      inputSchema: z.object(dates).refine(inOrder, orderMessage),
+      execute: once(({ startDate, endDate }): ChartResult => ({
+        metric: "Best sellers",
+        startDate,
+        endDate,
+        chart: "bar",
+        unit: "count",
+        data: metrics.getBestSellers(startDate, endDate).map((product) => ({
+          label: product.productTitle,
+          value: product.quantitySold,
+        })),
+      })),
+    }),
+
+    returns: tool({
+      description:
+        "What customers sent back and why, counted on the day it came back. For questions like 'which jackets came back last week', 'jakets returnd last wk', 'which coats got returned most', 'most returned category', 'how are returns doing' or 'is it a sizing thing'. Gives the reasons, such as too small, too large or defective.",
+      inputSchema: z
+        .object({
+          ...dates,
+          groupBy: z
+            .enum(["product", "category", "day", "week", "month"])
+            .describe(
+              "product for which items came back and why, category for types of product, or day, week or month for a trend. Use product if unsure.",
+            ),
+          category: z
+            .enum(["Outerwear", "Tops", "Bottoms", "Knitwear", "Accessories"])
+            .optional()
+            .describe(
+              "Only when the merchant names a type of product. Jackets, coats, parkas and puffers are Outerwear; jeans and chinos are Bottoms; tees and shirts are Tops; sweaters and cardigans are Knitwear; beanies and gloves are Accessories.",
+            ),
+        })
+        .refine(inOrder, orderMessage),
+      execute: once(({ startDate, endDate, groupBy, category }): ChartResult => {
+        const returned = (range: DateRange) =>
+          metrics
+            .getReturns(range.startDate, range.endDate)
+            .products.filter(
+              (product) => !category || product.productCategory === category,
+            );
+        const metric = category ? `Returns: ${category}` : "Returns";
+
+        if (groupBy !== "product" && groupBy !== "category") {
+          return overTime(
+            metric,
+            "count",
+            { startDate, endDate, groupBy },
+            (range) => ({
+              value: returned(range).reduce((sum, item) => sum + item.returned, 0),
+            }),
+          );
+        }
+
+        const products = returned({ startDate, endDate });
+        const byCategory = new Map<string, number>();
+        for (const { productCategory, returned: count } of products) {
+          byCategory.set(
+            productCategory,
+            (byCategory.get(productCategory) ?? 0) + count,
+          );
+        }
+        return {
+          metric,
+          startDate,
+          endDate,
+          chart: "bar",
+          unit: "count",
+          data:
+            groupBy === "product"
+              ? products.map((product) => ({
+                  label: product.productTitle,
+                  value: product.returned,
+                  category: product.productCategory,
+                  reasons: product.reasons,
+                }))
+              : [...byCategory]
+                  .map(([label, value]) => ({ label, value }))
+                  .sort((a, b) => b.value - a.value),
+        };
+      }),
+    }),
+
+    repeatCustomerRate: tool({
+      description:
+        "What share of buyers had bought from the store before, with how many there were. For questions like 'are repeat customers growing', 'repeat customer share by month', 'what % are returning customers' or 'are more people ordering a second time'. 'Returning customers' means people buying again, not product returns. It cannot say how many times someone came back.",
+      inputSchema: trendInput,
+      execute: once((input) =>
+        overTime("Repeat customer rate", "percent", input, (range) => ({
+          value: round(
+            metrics.getRepeatCustomerRate(range.startDate, range.endDate),
+          ),
+          repeatCustomers: metrics.getRepeatCustomers(
+            range.startDate,
+            range.endDate,
+          ),
+        }))),
+    }),
+  };
+}

@@ -1,6 +1,6 @@
 # Merchant metrics
 
-Merchants want quick answers about their store, such as "Which jackets came back last week?" or "What is selling best before Black Friday?" This project defines the metrics they can ask about. Each metric is a function that takes a start date and an end date and calculates its result from the store's order history. A model will be connected next and will use these functions to answer.
+Merchants want quick answers about their store, such as "Which jackets came back last week?" or "What is selling best before Black Friday?" This project defines the metrics they can ask about. Each metric is a function that takes a start date and an end date and calculates its result from the store's order history. A chat route connects a free OpenRouter model to these functions, so a merchant can ask in their own words and get back data ready to draw as a chart.
 
 The data is a Shopify order export covering May to October 2025, in [`data/`](data). Each row is one line item (a product and its quantity), so an order can span several rows.
 
@@ -97,6 +97,75 @@ npm run metrics 2025-10-01 2025-10-31
 ```
 
 The first metrics command uses a named range (`last-week`, `this-week`, `last-month` or `this-month`) and the second uses exact dates. With no range, it covers all the data.
+
+## Chat route
+
+`POST /api/chat` takes a merchant's question, lets the model call one metric tool with exact dates, and streams back the chart data and a short answer. The code is in [`app/api/chat/route.ts`](app/api/chat/route.ts).
+
+### Set up
+
+1. Copy `.env.example` to `.env.local`.
+2. Create a key at [openrouter.ai/keys](https://openrouter.ai/keys) and set `OPENROUTER_API_KEY`. Git ignores `.env.local`, so the key stays off GitHub.
+3. `OPENROUTER_MODEL` is set to the free `z-ai/glm-5.3:free`. You can use any [free model that supports tools](https://openrouter.ai/models?max_price=0&supported_parameters=tools).
+
+### Ask a question
+
+```bash
+npm run dev
+# in a second terminal
+npm run ask "which jackets came back last week"
+```
+
+This prints the tool call, the chart data and the answer as they arrive. Apps can call the route with `useChat` from the Vercel AI SDK, or send the same request directly:
+
+```json
+{ "messages": [{ "id": "1", "role": "user", "parts": [{ "type": "text", "text": "which jackets came back last week" }] }] }
+```
+
+### Tools in merchants' words
+
+The descriptions in [`lib/metric-tools.ts`](lib/metric-tools.ts) are based on 30 merchant report requests from 27 October 2025, including their spelling and shorthand.
+
+| Tool | Merchants ask |
+|---|---|
+| `returns` | "which jackets came back last week", "most returned category", "is it a sizing thing" |
+| `bestSellers` | "top products", "what sold best this season" |
+| `totalSales` | "revenue last month", "sales by week" |
+| `netSales` | "are returns eating my sales" |
+| `totalOrders` | "how many orders did we get last week" |
+| `averageOrderValue` | "how much do people spend per order" |
+| `repeatCustomerRate` | "are repeat customers growing", "repeat customer share by month" |
+
+Every tool takes `startDate` and `endDate`. All except `bestSellers` also take `groupBy`, for example to show a trend by day, week or month, and `returns` can be limited to one category.
+
+### One call, exact dates
+
+- **Dates:** code works out the exact dates for phrases such as "last week" and "last 8 weeks" and lists them in the instructions, so the model copies them instead of calculating. The tools reject dates that are not real or fall outside 1 May to 27 October 2025.
+- **One call:** the model gets one step to call a tool and one to write the answer. A second call in the same question is refused.
+
+### What a tool returns
+
+For "which jackets came back last week", the `returns` tool gives:
+
+```json
+{
+  "metric": "Returns: Outerwear",
+  "startDate": "2025-10-20",
+  "endDate": "2025-10-26",
+  "chart": "bar",
+  "unit": "count",
+  "data": [
+    { "label": "Alpine Down Parka", "value": 3, "category": "Outerwear", "reasons": { "Too small": 1, "Too large": 1, "Defective": 1 } },
+    { "label": "Northridge Insulated Jacket", "value": 1, "category": "Outerwear", "reasons": { "Too small": 1 } }
+  ]
+}
+```
+
+`chart` suggests how to draw it: `bar`, `line` or `number`.
+
+### Questions it cannot answer
+
+The model is told to make no tool call, and to say what is missing, when a question needs ad spend or ROAS, stock levels, or dates outside the data, such as last year's Black Friday. Sales cannot be split by product or category, and best sellers are ranked by units, not revenue.
 
 ## What the data cannot answer
 
