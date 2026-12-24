@@ -34,6 +34,10 @@ export async function POST(request: Request) {
   const result = streamText({
     model: createOpenRouter({ apiKey }).chat(modelId, {
       parallelToolCalls: false,
+      // Free models are often busy, so OpenRouter tries these next.
+      models: process.env.OPENROUTER_FALLBACK_MODELS?.split(",")
+        .map((id) => id.trim())
+        .filter(Boolean),
     }),
     instructions: chatInstructions,
     messages: await convertToModelMessages(validated.data),
@@ -60,6 +64,6 @@ function describeError(error: unknown): string {
   const status = APICallError.isInstance(cause) ? cause.statusCode : undefined;
   if (status === 401) return "OpenRouter rejected the API key.";
   if (status === 404) return "OpenRouter could not find or use this model.";
-  if (status === 429) return "The free model is busy. Try again in a minute.";
+  if (status === 429) return "The free models are busy. Try again in a minute.";
   return "Something went wrong while answering. Please try again.";
 }

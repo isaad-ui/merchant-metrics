@@ -106,7 +106,7 @@ The first metrics command uses a named range (`last-week`, `this-week`, `last-mo
 
 1. Copy `.env.example` to `.env.local`.
 2. Create a key at [openrouter.ai/keys](https://openrouter.ai/keys) and set `OPENROUTER_API_KEY`. Git ignores `.env.local`, so the key stays off GitHub.
-3. `OPENROUTER_MODEL` is set to the free `z-ai/glm-5.3:free`. You can use any [free model that supports tools](https://openrouter.ai/models?max_price=0&supported_parameters=tools).
+3. `OPENROUTER_MODEL` is set to the free `particle-ai/particle-1:free`. Free models are often busy, so OpenRouter tries the ones in `OPENROUTER_FALLBACK_MODELS` next. You can use any [free model that supports tools](https://openrouter.ai/models?max_price=0&supported_parameters=tools).
 
 ### Ask a question
 
