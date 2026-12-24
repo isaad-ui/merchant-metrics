@@ -44,12 +44,17 @@ export function getThisMonth(today = DATA_TODAY): DateRange {
   };
 }
 
-/** The last `days` days, counting today. */
+/** The last `days` full days, ending yesterday because today is not over. */
 export function getLastDays(days: number, today = DATA_TODAY): DateRange {
   return {
-    startDate: dayInMonthOf(today, today.getDate() - days + 1),
-    endDate: dayInMonthOf(today, today.getDate()),
+    startDate: dayInMonthOf(today, today.getDate() - days),
+    endDate: dayInMonthOf(today, today.getDate() - 1),
   };
+}
+
+/** From a date up to yesterday, the last full day. */
+export function getSince(startDate: string, today = DATA_TODAY): DateRange {
+  return { startDate, endDate: dayInMonthOf(today, today.getDate() - 1) };
 }
 
 /** The last `weeks` full Monday to Sunday weeks, ending with last week. */

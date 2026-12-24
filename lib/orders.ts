@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+export const SALES_CHANNELS = [
+  "Online Store",
+  "Point of Sale",
+  "Shop app",
+  "Instagram",
+] as const;
+
+export type SalesChannel = (typeof SALES_CHANNELS)[number];
+
 export type LineItem = {
   orderId: string;
   orderDate: string;
@@ -14,6 +23,7 @@ export type LineItem = {
   quantity: number;
   /** Money is held in integer cents so sums stay exact. */
   lineTotalCents: number;
+  salesChannel: string;
   returned: boolean;
   /** Return date and reason are empty when the item was not returned. */
   returnDate: string;
@@ -74,6 +84,7 @@ function parseLineItems(csv: string): LineItem[] {
       variant: text("variant"),
       quantity: number("quantity"),
       lineTotalCents: cents("line_total"),
+      salesChannel: text("sales_channel"),
       returned: text("returned") === "true",
       returnDate: text("return_date"),
       returnReason: text("return_reason"),

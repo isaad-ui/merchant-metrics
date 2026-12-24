@@ -4,17 +4,17 @@ import {
   getLastMonth,
   getLastWeek,
   getLastWeeks,
+  getSince,
   getThisMonth,
   getThisWeek,
   type DateRange,
 } from "./date-ranges.ts";
 
 const today = getThisWeek().endDate;
-const since = (startDate: string): DateRange => ({ startDate, endDate: today });
 
 // Code works out the dates, so the model copies them instead of calculating.
 const phrases: [string, DateRange][] = [
-  ["today", since(today)],
+  ["today", { startDate: today, endDate: today }],
   ["this week", getThisWeek()],
   ["last week", getLastWeek()],
   ["this month", getThisMonth()],
@@ -24,8 +24,8 @@ const phrases: [string, DateRange][] = [
   ["last 30 days, lately, recently, or no dates given", getLastDays(30)],
   ["last 4 weeks", getLastWeeks(4)],
   ["last 8 weeks", getLastWeeks(8)],
-  ["since summer, this season, this fall", since("2025-09-01")],
-  ["by month, growing or not, all data", since(DATA_START)],
+  ["since summer, since Labor Day, this season, this fall", getSince("2025-09-01")],
+  ["by month, growing or not, all data", { startDate: DATA_START, endDate: today }],
 ];
 
 export const chatInstructions = `You answer store owners' questions about their orders using the metric tools.
@@ -34,7 +34,7 @@ Dates
 Today is ${today}, a Monday. The order history covers ${DATA_START} to ${today} and nothing else.
 Copy the dates for the merchant's phrase from this list:
 ${phrases.map(([phrase, range]) => `- ${phrase}: ${range.startDate} to ${range.endDate}`).join("\n")}
-"Last Sunday" is ${getLastWeek().endDate}. If the merchant names exact dates, use those.
+"Last Sunday" is ${getLastWeek().endDate}. If the merchant names exact dates, use those. For "since" another date, end on ${getSince(DATA_START).endDate}, the last full day.
 
 Tools
 - Make exactly one tool call for a question the tools can answer. Pick the tool that fits best.

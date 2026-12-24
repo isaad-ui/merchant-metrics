@@ -10,6 +10,7 @@ import {
   type DateRange,
 } from "./date-ranges.ts";
 import * as metrics from "./metrics.ts";
+import { SALES_CHANNELS } from "./orders.ts";
 
 export type ChartResult = {
   metric: string;
@@ -130,12 +131,51 @@ export function createMetricTools() {
   return {
     totalSales: tool({
       description:
-        "How much the store sold, before refunds. For questions like 'revenue last month', 'sales by week', 'sales per day', 'total sales for each week' or 'sales have been weird lately, what's going on'. Covers the whole store: it cannot split sales by product or category.",
-      inputSchema: trendInput,
-      execute: once((input) =>
-        overTime("Total sales", "money", "line", input, (range) => ({
-          value: metrics.getTotalSales(range.startDate, range.endDate),
-        }))),
+        "How much the store sold, before refunds. For questions like 'revenue last month', 'sales by week', 'sales per day', 'total sales for each week', 'sales have been weird lately, what's going on', 'online store sales only' or 'pos vs online split'. Can show one sales channel or compare them all. It cannot split sales by product or category.",
+      inputSchema: z
+        .object({
+          ...dates,
+          groupBy: z
+            .enum(["total", "day", "week", "month", "channel"])
+            .describe(
+              "channel to compare where sales came from, for 'pos vs online'. day, week or month for a trend, such as 'by week' or 'per day'. Otherwise use total.",
+            ),
+          channel: z
+            .enum(SALES_CHANNELS)
+            .optional()
+            .describe(
+              "Only when the merchant asks for one sales channel, such as 'online store only'. Leave out to compare channels. POS, in person and in store mean Point of Sale.",
+            ),
+        })
+        .refine(inOrder, orderMessage),
+      execute: once(({ startDate, endDate, groupBy, channel }): ChartResult => {
+        if (groupBy === "channel") {
+          return {
+            metric: "Sales by channel",
+            startDate,
+            endDate,
+            chart: "bar",
+            unit: "money",
+            data: SALES_CHANNELS.map((name) => ({
+              label: name,
+              value: metrics.getTotalSales(startDate, endDate, name),
+            })).sort((a, b) => b.value - a.value),
+          };
+        }
+        return overTime(
+          channel ? `Total sales: ${channel}` : "Total sales",
+          "money",
+          "line",
+          { startDate, endDate, groupBy },
+          (range) => ({
+            value: metrics.getTotalSales(
+              range.startDate,
+              range.endDate,
+              channel,
+            ),
+          }),
+        );
+      }),
     }),
 
     netSales: tool({

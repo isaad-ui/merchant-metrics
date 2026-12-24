@@ -127,12 +127,22 @@ function ReturnsTable({ data }: { data: ChartPoint[] }) {
   );
 }
 
-function RankedBars({ result: { data, unit } }: { result: ChartResult }) {
+function RankedBars({ result }: { result: ChartResult }) {
+  const { data, unit, metric } = result;
+  const [active, setActive] = useState<number | null>(null);
   const most = Math.max(...data.map((point) => point.value ?? 0), 1);
   return (
     <ol className="mt-4 space-y-3">
-      {data.map((point) => (
-        <li key={point.label} className="group text-sm">
+      {data.map((point, index) => (
+        <li
+          key={point.label}
+          tabIndex={0}
+          className="group relative text-sm"
+          onPointerEnter={() => setActive(index)}
+          onPointerLeave={() => setActive(null)}
+          onFocus={() => setActive(index)}
+          onBlur={() => setActive(null)}
+        >
           <p>
             {point.label}
             {point.reasons && (
@@ -148,6 +158,29 @@ function RankedBars({ result: { data, unit } }: { result: ChartResult }) {
               {format(point.value, unit)}
             </span>
           </div>
+          {active === index && (
+            <div
+              role="status"
+              className="pointer-events-none absolute top-full right-0 z-10 -mt-1 max-w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted shadow-md"
+            >
+              <p>{point.label}</p>
+              <p>
+                <span className="text-sm font-semibold text-foreground">
+                  {format(point.value, unit)}
+                </span>{" "}
+                {metric === "Best sellers"
+                  ? "units sold"
+                  : metric === "Sales by channel"
+                    ? "in sales"
+                    : "returned"}
+              </p>
+              {detailsOf(point).map(([name, value]) => (
+                <p key={name}>
+                  {name}: {value}
+                </p>
+              ))}
+            </div>
+          )}
         </li>
       ))}
     </ol>

@@ -35,6 +35,8 @@ Weeks run Monday to Sunday, and both the start and end dates are included.
 | This week | Current Monday to today | 2025-10-27 to 2025-10-27 |
 | Last month | First to last day of the previous month | 2025-09-01 to 2025-09-30 |
 | This month | First day of the current month to today | 2025-10-01 to 2025-10-27 |
+| Last 30 days | The 30 full days ending yesterday | 2025-09-27 to 2025-10-26 |
+| Since a date | That date to yesterday | Since Labor Day: 2025-09-01 to 2025-10-26 |
 
 The rules are in [`lib/date-ranges.ts`](lib/date-ranges.ts). If the export is replaced, update `DATA_TODAY` there.
 
@@ -123,6 +125,10 @@ Run on the live page on 24 December 2026, in a new browser session with no sign-
 | AQ-18 | repeat customer share | `repeatCustomerRate` | 2025-09-28 to 2025-10-27 | Yes | Yes | 5.0 s (just over) |
 | AQ-07 | what's my ad spend on Meta this month | None | None | Not yet tested | Yes | No answer: daily model limit reached |
 
+![Bar chart for "which jackets came back the most last week", with a tooltip on Alpine Down Parka showing 3 returned: one too small, one too large, one defective](docs/jacket-returns-tooltip.png)
+
+*AQ-03 with the tooltip open. This was captured on a local copy that replays the answer recorded on the live page. The chart is drawn from the order history.*
+
 **Winter jacket returns:** 4 came back in the week of 20 to 26 October: 3 Alpine Down Parkas (too small, too large, defective) and 1 Northridge Insulated Jacket (too small).
 
 **Against Erik's pass marks:**
@@ -131,11 +137,15 @@ Run on the live page on 24 December 2026, in a new browser session with no sign-
 - **Crashes:** none.
 - **First chart under 5.0 seconds:** 4 of the 5 charts. AQ-18 took 5.004 seconds.
 
+**Fixed after this run, not yet rerun on the live page:**
+
+- "Last 30 days" and "since" a date now end on 26 October, the last full day, to match Erik's set (AQ-01, AQ-09). The table above shows the earlier dates.
+- Sales can now be limited to one sales channel or compared across all of them (AQ-01, AQ-17).
+
 **Known gaps:**
 
 - The free OpenRouter account allows 50 requests a day, about 25 questions. After that, the page says the models are busy until midnight UTC.
-- Sales cannot be split by sales channel (AQ-01, AQ-17), and repeat customers cannot be filtered by product (AQ-14).
-- "Last 30 days" ends on 27 October here, but on 26 October in Erik's set (AQ-01).
+- Repeat customers and best sellers cannot be filtered by product type (AQ-14, AQ-15).
 - The order history has no hoodies or boots (AQ-06, AQ-12).
 - The model writes the summary under each chart and can word it loosely. For AQ-02 it said "orders" where the chart shows units.
 
@@ -154,6 +164,7 @@ The home page is the dashboard. A merchant types a question, such as "Which jack
 | Returns over time | Bar (columns) | Each period has its own separate count. |
 | Best sellers | Bar | Ranks products so the reorder candidates are at the top. |
 | Total sales | Line | Shows whether sales are rising or falling. |
+| Total sales by channel | Bar | Compares where sales came from, such as online and point of sale. |
 | Net sales | Bar (stacked columns) | Splits each period's sales into kept and refunded. |
 | Total orders | Bar (columns) | Each period has its own separate count. |
 | Average order value | Line | Shows how a typical order changes over time. |
@@ -204,13 +215,13 @@ The descriptions in [`lib/metric-tools.ts`](lib/metric-tools.ts) are based on th
 |---|---|
 | `returns` | "which jackets came back last week", "most returned category", "is it a sizing thing" |
 | `bestSellers` | "top products", "what sold best this season" |
-| `totalSales` | "revenue last month", "sales by week" |
+| `totalSales` | "revenue last month", "sales by week", "pos vs online split" |
 | `netSales` | "are returns eating my sales" |
 | `totalOrders` | "how many orders did we get last week" |
 | `averageOrderValue` | "how much do people spend per order" |
 | `repeatCustomerRate` | "are repeat customers growing", "repeat customer share by month" |
 
-Every tool takes `startDate` and `endDate`. All except `bestSellers` also take `groupBy`, for example to show a trend by day, week or month, and `returns` can be limited to one category.
+Every tool takes `startDate` and `endDate`. All except `bestSellers` also take `groupBy`, for example to show a trend by day, week or month, `returns` can be limited to one category, and `totalSales` to one sales channel.
 
 ### One call, exact dates
 

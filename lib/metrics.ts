@@ -1,6 +1,6 @@
 // Implements docs/metric-definitions.md. Dates are "YYYY-MM-DD" strings and
 // both ends of a range are inclusive. Money is returned in currency units.
-import { getLineItems, type LineItem } from "./orders.ts";
+import { getLineItems, type LineItem, type SalesChannel } from "./orders.ts";
 
 export type BestSeller = {
   productId: string;
@@ -24,8 +24,16 @@ export type Returns = {
   items: LineItem[];
 };
 
-export function getTotalSales(startDate: string, endDate: string): number {
-  return salesCents(itemsOrdered(startDate, endDate)) / 100;
+/** All sales in the range, or only those made through one sales channel. */
+export function getTotalSales(
+  startDate: string,
+  endDate: string,
+  channel?: SalesChannel,
+): number {
+  const items = itemsOrdered(startDate, endDate).filter(
+    (item) => !channel || item.salesChannel === channel,
+  );
+  return salesCents(items) / 100;
 }
 
 /** Every product sold in the range, highest quantity first. */
