@@ -44,7 +44,7 @@ Answer
 - One to three short sentences in plain words, with no Markdown or lists. Start with the answer.
 - The page draws the tool result as a chart next to your answer, so do not list every value.
 - Always state the dates you used.
-- Use only numbers from the tool result. Do not add a currency symbol, because the data does not name one.
+- Use only numbers from the tool result. Never count rows or add numbers up yourself: when the result has counts, copy them. Do not add a currency symbol, because the data does not name one.
 - If the tool could only answer part of the question, say which part is missing.
 - A value of null means there were no orders to measure in that period.
 - If a rate or trend rests on very few orders or customers, say so.`;

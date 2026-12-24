@@ -21,10 +21,13 @@ export type ChartResult = {
    * - column: a count per day, week or month
    * - stacked: total sales per period, split into kept and refunded
    * - bar: named things ranked against each other
+   * - table: one row per returned item
    */
-  chart: "number" | "line" | "column" | "stacked" | "bar";
+  chart: "number" | "line" | "column" | "stacked" | "bar" | "table";
   unit: "money" | "count" | "percent";
-  /** One entry per bar or point. */
+  /** Totals for a table, so the model never has to count its rows. */
+  counts?: { total: number; byProduct: Record<string, number> };
+  /** One entry per bar, point or row. */
   data: ChartPoint[];
 };
 
@@ -38,6 +41,13 @@ export type ChartPoint = {
   repeatCustomers?: number;
   category?: string;
   reasons?: Record<string, number>;
+  /** Set on each row of a returns table, where `value` is always 1 item. */
+  item?: {
+    returnDate: string;
+    variant: string;
+    reason: string;
+    refund: number;
+  };
 };
 
 const DATA_END = getThisWeek().endDate;
@@ -189,9 +199,9 @@ export function createMetricTools() {
         .object({
           ...dates,
           groupBy: z
-            .enum(["product", "category", "day", "week", "month"])
+            .enum(["item", "product", "category", "day", "week", "month"])
             .describe(
-              "product for which items came back and why, category for types of product, or day, week or month for a trend. Use product if unsure.",
+              "item to list each thing that came back, for 'which jackets came back' or 'what was returned'. product to rank what is returned most, for 'returned most', 'top returns' or 'returns by product'. category to compare types of product. day, week or month for a trend, for 'how are returns doing'.",
             ),
           category: z
             .enum(["Outerwear", "Tops", "Bottoms", "Knitwear", "Accessories"])
@@ -208,6 +218,44 @@ export function createMetricTools() {
             .products.filter(
               (product) => !category || product.productCategory === category,
             );
+        const countReturned = (range: DateRange) =>
+          returned(range).reduce((sum, item) => sum + item.returned, 0);
+
+        if (groupBy === "item") {
+          const range = { startDate, endDate };
+          return {
+            metric: category ? `Returns: ${category}` : "Returns",
+            startDate,
+            endDate,
+            chart: "table",
+            unit: "count",
+            counts: {
+              total: countReturned(range),
+              byProduct: Object.fromEntries(
+                returned(range).map((product) => [
+                  product.productTitle,
+                  product.returned,
+                ]),
+              ),
+            },
+            data: metrics
+              .getReturns(startDate, endDate)
+              .items.filter(
+                (item) => !category || item.productCategory === category,
+              )
+              .map((item) => ({
+                label: item.productTitle,
+                value: 1,
+                item: {
+                  returnDate: item.returnDate,
+                  variant: item.variant,
+                  reason: item.returnReason,
+                  refund: item.refundCents / 100,
+                },
+              })),
+          };
+        }
+
         const metric = category ? `Returns: ${category}` : "Returns";
 
         if (groupBy !== "product" && groupBy !== "category") {
@@ -217,7 +265,7 @@ export function createMetricTools() {
             "column",
             { startDate, endDate, groupBy },
             (range) => ({
-              value: returned(range).reduce((sum, item) => sum + item.returned, 0),
+              value: countReturned(range),
             }),
           );
         }

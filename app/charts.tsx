@@ -18,6 +18,8 @@ export function Chart({ result }: { result: ChartResult }) {
         <>
           {chart === "number" ? (
             <NumberFigure result={result} />
+          ) : chart === "table" ? (
+            <ReturnsTable data={data} />
           ) : chart === "bar" ? (
             <RankedBars result={result} />
           ) : (
@@ -29,7 +31,9 @@ export function Chart({ result }: { result: ChartResult }) {
               them a lot.
             </p>
           )}
-          {chart !== "number" && <DataTable result={result} />}
+          {chart !== "number" && chart !== "table" && (
+            <DataTable result={result} />
+          )}
         </>
       )}
     </figure>
@@ -73,6 +77,52 @@ function NumberFigure({ result: { data, unit } }: { result: ChartResult }) {
           {details.map(([name, value]) => `${name}: ${value}`).join(" · ")}
         </p>
       )}
+    </div>
+  );
+}
+
+function ReturnsTable({ data }: { data: ChartPoint[] }) {
+  const cell = "py-2 pr-4 whitespace-nowrap";
+  const number = "py-2 text-right whitespace-nowrap tabular-nums";
+  const total = data.reduce((sum, { item }) => sum + (item?.refund ?? 0), 0);
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="text-muted">
+          <tr>
+            {["Returned", "Product", "Size / colour", "Reason"].map((name) => (
+              <th key={name} scope="col" className={`${cell} font-normal`}>
+                {name}
+              </th>
+            ))}
+            <th scope="col" className={`${number} font-normal`}>
+              Refund
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map(
+            ({ label, item }, index) =>
+              item && (
+                <tr key={index} className="border-t border-line">
+                  <td className={cell}>{shortDate(item.returnDate)}</td>
+                  <td className={cell}>{label}</td>
+                  <td className={cell}>{item.variant}</td>
+                  <td className={cell}>{item.reason}</td>
+                  <td className={number}>{format(item.refund, "money")}</td>
+                </tr>
+              ),
+          )}
+        </tbody>
+        <tfoot className="font-semibold">
+          <tr className="border-t border-line">
+            <th scope="row" colSpan={4} className={cell}>
+              {data.length} {data.length === 1 ? "item" : "items"}
+            </th>
+            <td className={number}>{format(total, "money")}</td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   );
 }

@@ -106,15 +106,18 @@ The home page is the dashboard. A merchant types a question, such as "Which jack
 
 | Metric | Shape | Why |
 |---|---|---|
-| Returns by product or category | Horizontal bars | Ranks what comes back most. Long product names fit, with the reasons beside them. |
-| Best sellers | Horizontal bars | Ranks products by units sold, so the reorder candidates are at the top. |
-| Total sales over time | Line | Shows whether sales are rising or falling. |
-| Net sales over time | Stacked columns | Splits each period's sales into kept and refunded, so it is clear how much returns cost. |
-| Total orders over time | Columns | Orders are separate counts, so each period gets its own column. |
-| Returns over time | Columns | Returned items are separate counts too. |
-| Average order value over time | Line | Shows how a typical order changes. A period with no orders leaves a gap instead of a false zero. |
-| Repeat customer rate over time | Line, 0 to 100% | Shows how a share changes on a fixed scale. A note appears when points rest on fewer than 5 orders. |
-| One total for the whole period | Large number | A single figure needs no chart. |
+| Returns: which items came back | Table | Merchants want to see each item with its size, reason and refund. |
+| Returns: what is returned most | Bar | Ranks products or categories so the worst one is at the top. |
+| Returns over time | Bar (columns) | Each period has its own separate count. |
+| Best sellers | Bar | Ranks products so the reorder candidates are at the top. |
+| Total sales | Line | Shows whether sales are rising or falling. |
+| Net sales | Bar (stacked columns) | Splits each period's sales into kept and refunded. |
+| Total orders | Bar (columns) | Each period has its own separate count. |
+| Average order value | Line | Shows how a typical order changes over time. |
+| Repeat customer rate | Line | Shows whether the share of returning buyers is growing. |
+| Any single total | Metrics card | One number needs no chart. |
+
+Lines leave a gap where a period had no orders, instead of a false zero. The repeat customer chart adds a note when points rest on fewer than 5 orders.
 
 The shape is set in [`lib/metric-tools.ts`](lib/metric-tools.ts), not chosen by the model, so the same question type always looks the same. The charts are drawn in [`app/charts.tsx`](app/charts.tsx).
 
@@ -180,16 +183,19 @@ For "which jackets came back last week", the `returns` tool gives:
   "metric": "Returns: Outerwear",
   "startDate": "2025-10-20",
   "endDate": "2025-10-26",
-  "chart": "bar",
+  "chart": "table",
   "unit": "count",
+  "counts": { "total": 4, "byProduct": { "Alpine Down Parka": 3, "Northridge Insulated Jacket": 1 } },
   "data": [
-    { "label": "Alpine Down Parka", "value": 3, "category": "Outerwear", "reasons": { "Too small": 1, "Too large": 1, "Defective": 1 } },
-    { "label": "Northridge Insulated Jacket", "value": 1, "category": "Outerwear", "reasons": { "Too small": 1 } }
+    { "label": "Alpine Down Parka", "value": 1, "item": { "returnDate": "2025-10-21", "variant": "M / Black", "reason": "Too small", "refund": 219 } },
+    { "label": "Northridge Insulated Jacket", "value": 1, "item": { "returnDate": "2025-10-23", "variant": "S / Olive", "reason": "Too small", "refund": 135.15 } },
+    { "label": "Alpine Down Parka", "value": 1, "item": { "returnDate": "2025-10-24", "variant": "L / Navy", "reason": "Too large", "refund": 219 } },
+    { "label": "Alpine Down Parka", "value": 1, "item": { "returnDate": "2025-10-26", "variant": "S / Black", "reason": "Defective", "refund": 219 } }
   ]
 }
 ```
 
-`chart` tells the page how to draw it: `bar`, `line`, `column`, `stacked` or `number`.
+`counts` gives the model the totals, so it never counts the rows itself. `chart` tells the page how to draw it: `table`, `bar`, `line`, `column`, `stacked` or `number`.
 
 ### Questions it cannot answer
 

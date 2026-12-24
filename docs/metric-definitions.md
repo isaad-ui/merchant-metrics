@@ -17,6 +17,8 @@ Count line items where `returned` is true.
 
 Also break the count down by `product_id`, most returned first. Each product shows its title, category, number of returned line items, and the count for each `return_reason`.
 
+Also list each returned line item, oldest `return_date` first, with its product, variant, `return_reason` and `refund_amount`.
+
 ### Repeat Customers
 Count unique customers marked `is_repeat_customer = true`.
 

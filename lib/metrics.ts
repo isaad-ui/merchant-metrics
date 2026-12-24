@@ -17,7 +17,12 @@ export type ReturnedProduct = {
   reasons: Record<string, number>;
 };
 
-export type Returns = { total: number; products: ReturnedProduct[] };
+export type Returns = {
+  total: number;
+  products: ReturnedProduct[];
+  /** Each returned line item, oldest return first. */
+  items: LineItem[];
+};
 
 export function getTotalSales(startDate: string, endDate: string): number {
   return salesCents(itemsOrdered(startDate, endDate)) / 100;
@@ -53,7 +58,7 @@ export function getTotalOrders(startDate: string, endDate: string): number {
 
 /**
  * Returned line items, dated by when they were returned, not ordered: the
- * total, then each product with its reasons, most returned first.
+ * total, each product with its reasons (most returned first), and every item.
  */
 export function getReturns(startDate: string, endDate: string): Returns {
   assertRange(startDate, endDate);
@@ -82,6 +87,7 @@ export function getReturns(startDate: string, endDate: string): Returns {
       (a, b) =>
         b.returned - a.returned || a.productId.localeCompare(b.productId),
     ),
+    items: items.sort((a, b) => a.returnDate.localeCompare(b.returnDate)),
   };
 }
 

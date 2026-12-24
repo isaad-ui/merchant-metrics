@@ -9,6 +9,8 @@ export type LineItem = {
   productId: string;
   productTitle: string;
   productCategory: string;
+  /** Size and colour, such as "M / Black". */
+  variant: string;
   quantity: number;
   /** Money is held in integer cents so sums stay exact. */
   lineTotalCents: number;
@@ -69,6 +71,7 @@ function parseLineItems(csv: string): LineItem[] {
       productId: text("product_id"),
       productTitle: text("product_title"),
       productCategory: text("product_category"),
+      variant: text("variant"),
       quantity: number("quantity"),
       lineTotalCents: cents("line_total"),
       returned: text("returned") === "true",
