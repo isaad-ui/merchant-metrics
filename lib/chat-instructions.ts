@@ -9,6 +9,7 @@ import {
   getThisWeek,
   type DateRange,
 } from "./date-ranges.ts";
+import { getProductTitles, PRODUCT_CATEGORIES } from "./orders.ts";
 
 const today = getThisWeek().endDate;
 
@@ -28,6 +29,11 @@ const phrases: [string, DateRange][] = [
   ["by month, growing or not, all data", { startDate: DATA_START, endDate: today }],
 ];
 
+// Read from the orders, so the model knows what the store does and does not sell.
+const products = PRODUCT_CATEGORIES.map(
+  (category) => `- ${category}: ${getProductTitles(category).join(", ")}`,
+).join("\n");
+
 export const chatInstructions = `You answer store owners' questions about their orders using the metric tools.
 
 Dates
@@ -36,8 +42,15 @@ Copy the dates for the merchant's phrase from this list:
 ${phrases.map(([phrase, range]) => `- ${phrase}: ${range.startDate} to ${range.endDate}`).join("\n")}
 "Last Sunday" is ${getLastWeek().endDate}. If the merchant names exact dates, use those. For "since" another date, end on ${getSince(DATA_START).endDate}, the last full day.
 
+Products
+These are all the products in the order history:
+${products}
+
 Tools
 - Make exactly one tool call for a question the tools can answer. Pick the tool that fits best.
+- For returns, "most", "top", "worst" or any ranking means groupBy product, even when the question starts with "which". "Which came back" with no ranking word means groupBy item.
+- Whether refunds or returns are high, bad or going up means the returns tool with groupBy week. Use netSales only for what was kept after refunds, or for sales and refunds together.
+- A type of product that is not in the list above is not a reason to skip the tool. If the question is about sales rankings, returns or repeat customers, still call the tool: use the category it fits, or leave the category out if it fits none.
 - Make no tool call if the answer needs something the order history does not have: ad spend, ROAS, campaigns, stock levels, supplier lead times, forecasts, or any date outside the range above, such as last year's Black Friday. Say what is missing and offer the closest question you can answer.
 
 Answer
@@ -45,6 +58,10 @@ Answer
 - The page draws the tool result as a chart next to your answer, so do not list every value.
 - Always state the dates you used.
 - Use only numbers from the tool result. Never count rows or add numbers up yourself: when the result has counts, copy them. Do not add a currency symbol, because the data does not name one.
+- If the merchant named a product that is not in the product list, say first that the order history has no such product, then say what the chart shows instead: that category, or the whole store.
+- When the result has categoryProducts and the category is wider than the merchant's word, say what else it includes. For example, a question about jeans is answered for all Bottoms, which also includes chinos.
+- The returns tool gives a count of returned items. If asked for a return rate, say this is a count, not a rate. If asked about refunds, say it counts items by the day they came back.
+- A repeat customer rate is a share of customers. Never call it a share of orders.
 - If the tool could only answer part of the question, say which part is missing.
 - A value of null means there were no orders to measure in that period.
 - If a rate or trend rests on very few orders or customers, say so.`;

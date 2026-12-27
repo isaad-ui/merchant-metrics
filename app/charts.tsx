@@ -10,7 +10,7 @@ export function Chart({ result }: { result: ChartResult }) {
   return (
     <figure className="mt-3">
       <figcaption className="text-sm text-muted">
-        {TITLES[metric] ?? metric}, {rangeLabel(`${startDate} to ${endDate}`)}
+        {titleOf(metric)}, {rangeLabel(`${startDate} to ${endDate}`)}
       </figcaption>
       {data.length === 0 ? (
         <p className="mt-4">Nothing to chart in these dates.</p>
@@ -40,12 +40,27 @@ export function Chart({ result }: { result: ChartResult }) {
   );
 }
 
-const TITLES: Record<string, string> = {
-  "Best sellers": "Units sold per product",
-  Returns: "Items returned",
-  "Returns: Outerwear": "Outerwear items returned",
-  "Repeat customer rate": "Repeat customers as a share of all customers",
+/** Titles for the whole store, and for a metric limited to one category. */
+const TITLES: Record<string, [all: string, limited: (to: string) => string]> = {
+  "Best sellers": [
+    "Units sold per product",
+    (category) => `${category} units sold per product`,
+  ],
+  Returns: ["Items returned", (category) => `${category} items returned`],
+  "Repeat customer rate": [
+    "Repeat customers as a share of all customers",
+    (category) =>
+      `Repeat customers as a share of customers who bought ${category}`,
+  ],
 };
+
+/** "Returns: Outerwear" is the metric "Returns", limited to "Outerwear". */
+function titleOf(metric: string): string {
+  const [name, limit] = metric.split(": ");
+  const titles = TITLES[name];
+  if (!titles) return metric;
+  return limit ? titles[1](limit) : titles[0];
+}
 
 export function ChartSkeleton({ label }: { label: string }) {
   return (
@@ -168,7 +183,7 @@ function RankedBars({ result }: { result: ChartResult }) {
                 <span className="text-sm font-semibold text-foreground">
                   {format(point.value, unit)}
                 </span>{" "}
-                {metric === "Best sellers"
+                {metric.startsWith("Best sellers")
                   ? "units sold"
                   : metric === "Sales by channel"
                     ? "in sales"
@@ -502,7 +517,9 @@ function detailsOf(point: ChartPoint): [name: string, value: string][] {
   add("Total sales", point.totalSales, "money");
   add("Refunds", point.refunds, "money");
   add("Repeat customers", point.repeatCustomers, "count");
-  add("Orders", point.orders, "count");
+  // A repeat rate is a share of customers, so it shows those and not orders.
+  add("Customers", point.customers, "count");
+  if (point.customers === undefined) add("Orders", point.orders, "count");
   if (point.category) details.push(["Category", point.category]);
   if (point.reasons) details.push(["Reasons", reasonsText(point.reasons)]);
   return details;

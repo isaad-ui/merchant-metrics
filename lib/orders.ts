@@ -10,6 +10,16 @@ export const SALES_CHANNELS = [
 
 export type SalesChannel = (typeof SALES_CHANNELS)[number];
 
+export const PRODUCT_CATEGORIES = [
+  "Outerwear",
+  "Tops",
+  "Bottoms",
+  "Knitwear",
+  "Accessories",
+] as const;
+
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+
 export type LineItem = {
   orderId: string;
   orderDate: string;
@@ -45,6 +55,14 @@ export function getLineItems(): LineItem[] {
     ),
   );
   return cache;
+}
+
+/** The products of one category that appear in the order history. */
+export function getProductTitles(category: ProductCategory): string[] {
+  const titles = getLineItems()
+    .filter((item) => item.productCategory === category)
+    .map((item) => item.productTitle);
+  return [...new Set(titles)].sort();
 }
 
 function parseLineItems(csv: string): LineItem[] {

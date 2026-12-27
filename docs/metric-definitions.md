@@ -7,7 +7,7 @@
 Sum of `line_total` for orders within the selected date range. It can be limited to one `sales_channel`, or compared across all of them.
 
 ### Best Sellers
-Group products by `product_id` and calculate total quantity sold.
+Group products by `product_id` and calculate total quantity sold. It can be limited to one `product_category`.
 
 ### Total Orders
 Count unique `order_id` values.
@@ -23,13 +23,26 @@ Also list each returned line item, oldest `return_date` first, with its product,
 Count unique customers marked `is_repeat_customer = true`.
 
 ### Repeat Customer Rate
-Repeat customers divided by all unique customers who ordered in the same date range, times 100. If there are no orders, the rate is 0.
+Repeat customers divided by all unique customers who ordered in the same date range, times 100. If there are no orders, the rate is 0. It is a share of customers, not of orders.
+
+It can be limited to one `product_category`. Then both numbers count only customers who bought something in that category in the date range.
 
 ### Average Order Value
 Total sales divided by the number of unique orders.
 
 ### Net Sales
 Total sales minus total recorded refunds.
+
+### Product Categories
+Best sellers, returns and repeat customer rate can be limited to one of five categories: Outerwear, Tops, Bottoms, Knitwear or Accessories.
+
+- A category can be wider than the merchant's word. Accessories includes gloves as well as beanies, so the summary must say what else is included.
+- If the store has never sold the product, use the category it fits. If it fits none, show the whole store. The summary must say that the data has no such product and what the chart shows instead.
+
+### Refund Questions
+- Whether returns or refunds are high, bad or going up: count returned items by week, by `return_date`.
+- What was kept after refunds, or sales and refunds together: net sales, by `order_date`.
+- A return rate is not defined. Show the count of returned items and say it is a count.
 
 ## 2. Date Rules
 

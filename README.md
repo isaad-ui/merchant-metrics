@@ -141,13 +141,23 @@ Run on the live page on 24 December 2026, in a new browser session with no sign-
 
 - "Last 30 days" and "since" a date now end on 26 October, the last full day, to match Erik's set (AQ-01, AQ-09). The table above shows the earlier dates.
 - Sales can now be limited to one sales channel or compared across all of them (AQ-01, AQ-17).
+- Best sellers and repeat customers can now be limited to one product category (AQ-14, AQ-15).
+- The model now gets the list of products in the order history. For a product the store has not sold, such as boots or hoodies, it should still show the closest chart and say what is missing (AQ-06, AQ-12).
+- Questions about refunds being high or going up now point to returns by week, not net sales. "The most" now points to a ranking.
+- Repeat customer results now send the number of customers, so the summary describes a share of customers, not of orders.
 
 **Known gaps:**
 
 - The free OpenRouter account allows 50 requests a day, about 25 questions. After that, the page says the models are busy until midnight UTC.
-- Repeat customers and best sellers cannot be filtered by product type (AQ-14, AQ-15).
-- The order history has no hoodies or boots (AQ-06, AQ-12).
+- The product filter works by category, not by single product type. A question about beanies is answered for all Accessories, which also includes gloves.
+- The order history has no hoodies, boots or scarves, so those questions show the closest category or the whole store.
+- There is no return rate, only a count of returned items.
+- Total sales, net sales, total orders and average order value cannot be filtered by product category.
 - The model writes the summary under each chart and can word it loosely. For AQ-02 it said "orders" where the chart shows units.
+
+### Timing the first chart
+
+Add `?timing=1` to the page address to show the seconds from pressing Ask to the first chart, under each answer. Without it, the timer stays hidden.
 
 ## Dashboard
 
@@ -213,7 +223,7 @@ The descriptions in [`lib/metric-tools.ts`](lib/metric-tools.ts) are based on th
 
 | Tool | Merchants ask |
 |---|---|
-| `returns` | "which jackets came back last week", "most returned category", "is it a sizing thing" |
+| `returns` | "which jackets came back last week", "most returned category", "are refunds going up", "is it a sizing thing" |
 | `bestSellers` | "top products", "what sold best this season" |
 | `totalSales` | "revenue last month", "sales by week", "pos vs online split" |
 | `netSales` | "are returns eating my sales" |
@@ -221,7 +231,7 @@ The descriptions in [`lib/metric-tools.ts`](lib/metric-tools.ts) are based on th
 | `averageOrderValue` | "how much do people spend per order" |
 | `repeatCustomerRate` | "are repeat customers growing", "repeat customer share by month" |
 
-Every tool takes `startDate` and `endDate`. All except `bestSellers` also take `groupBy`, for example to show a trend by day, week or month, `returns` can be limited to one category, and `totalSales` to one sales channel.
+Every tool takes `startDate` and `endDate`. All except `bestSellers` also take `groupBy`, for example to show a trend by day, week or month, `returns`, `bestSellers` and `repeatCustomerRate` can be limited to one product category, and `totalSales` to one sales channel.
 
 ### One call, exact dates
 
@@ -239,6 +249,7 @@ For "which jackets came back last week", the `returns` tool gives:
   "endDate": "2025-10-26",
   "chart": "table",
   "unit": "count",
+  "categoryProducts": ["Alpine Down Parka", "Harbor Rain Shell", "Northridge Insulated Jacket"],
   "counts": { "total": 4, "byProduct": { "Alpine Down Parka": 3, "Northridge Insulated Jacket": 1 } },
   "data": [
     { "label": "Alpine Down Parka", "value": 1, "item": { "returnDate": "2025-10-21", "variant": "M / Black", "reason": "Too small", "refund": 219 } },
@@ -249,7 +260,7 @@ For "which jackets came back last week", the `returns` tool gives:
 }
 ```
 
-`counts` gives the model the totals, so it never counts the rows itself. `chart` tells the page how to draw it: `table`, `bar`, `line`, `column`, `stacked` or `number`.
+`counts` gives the model the totals, so it never counts the rows itself. `categoryProducts` lists everything the category covers, so the summary can say when it is wider than the merchant's word. `chart` tells the page how to draw it: `table`, `bar`, `line`, `column`, `stacked` or `number`.
 
 ### Questions it cannot answer
 

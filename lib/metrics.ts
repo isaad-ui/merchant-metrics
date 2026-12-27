@@ -1,6 +1,11 @@
 // Implements docs/metric-definitions.md. Dates are "YYYY-MM-DD" strings and
 // both ends of a range are inclusive. Money is returned in currency units.
-import { getLineItems, type LineItem, type SalesChannel } from "./orders.ts";
+import {
+  getLineItems,
+  type LineItem,
+  type ProductCategory,
+  type SalesChannel,
+} from "./orders.ts";
 
 export type BestSeller = {
   productId: string;
@@ -36,13 +41,14 @@ export function getTotalSales(
   return salesCents(items) / 100;
 }
 
-/** Every product sold in the range, highest quantity first. */
+/** Every product sold in the range, or in one category, highest quantity first. */
 export function getBestSellers(
   startDate: string,
   endDate: string,
+  category?: ProductCategory,
 ): BestSeller[] {
   const products = new Map<string, BestSeller>();
-  for (const item of itemsOrdered(startDate, endDate)) {
+  for (const item of itemsOrdered(startDate, endDate, category)) {
     const product = products.get(item.productId);
     if (product) {
       product.quantitySold += item.quantity;
@@ -60,8 +66,13 @@ export function getBestSellers(
   );
 }
 
-export function getTotalOrders(startDate: string, endDate: string): number {
-  return countOrders(itemsOrdered(startDate, endDate));
+/** All orders in the range, or only those with an item in one category. */
+export function getTotalOrders(
+  startDate: string,
+  endDate: string,
+  category?: ProductCategory,
+): number {
+  return countOrders(itemsOrdered(startDate, endDate, category));
 }
 
 /**
@@ -99,28 +110,41 @@ export function getReturns(startDate: string, endDate: string): Returns {
   };
 }
 
-export function getRepeatCustomers(startDate: string, endDate: string): number {
-  return new Set(
-    itemsOrdered(startDate, endDate)
-      .filter((item) => item.isRepeatCustomer)
-      .map((item) => item.customerId),
-  ).size;
+/** Unique customers who ordered in the range, or who bought in one category. */
+export function getCustomers(
+  startDate: string,
+  endDate: string,
+  category?: ProductCategory,
+): number {
+  return countCustomers(itemsOrdered(startDate, endDate, category));
+}
+
+export function getRepeatCustomers(
+  startDate: string,
+  endDate: string,
+  category?: ProductCategory,
+): number {
+  return countCustomers(
+    itemsOrdered(startDate, endDate, category).filter(
+      (item) => item.isRepeatCustomer,
+    ),
+  );
 }
 
 /**
  * Repeat customers as a percentage (0 to 100) of all unique customers who
- * ordered in the range. Unrounded. Returns 0 when the range has no orders.
+ * ordered in the range, or who bought in one category. Unrounded. Returns 0
+ * when there are no customers.
  */
 export function getRepeatCustomerRate(
   startDate: string,
   endDate: string,
+  category?: ProductCategory,
 ): number {
-  const customers = new Set(
-    itemsOrdered(startDate, endDate).map((item) => item.customerId),
-  ).size;
+  const customers = getCustomers(startDate, endDate, category);
   return customers === 0
     ? 0
-    : (getRepeatCustomers(startDate, endDate) / customers) * 100;
+    : (getRepeatCustomers(startDate, endDate, category) / customers) * 100;
 }
 
 /** Unrounded. Returns 0 when the range has no orders. */
@@ -143,10 +167,16 @@ export function getNetSales(startDate: string, endDate: string): number {
   return (salesCents(items) - refunds) / 100;
 }
 
-function itemsOrdered(startDate: string, endDate: string): LineItem[] {
+function itemsOrdered(
+  startDate: string,
+  endDate: string,
+  category?: ProductCategory,
+): LineItem[] {
   assertRange(startDate, endDate);
-  return getLineItems().filter((item) =>
-    isWithin(item.orderDate, startDate, endDate),
+  return getLineItems().filter(
+    (item) =>
+      isWithin(item.orderDate, startDate, endDate) &&
+      (!category || item.productCategory === category),
   );
 }
 
@@ -156,6 +186,10 @@ function salesCents(items: LineItem[]): number {
 
 function countOrders(items: LineItem[]): number {
   return new Set(items.map((item) => item.orderId)).size;
+}
+
+function countCustomers(items: LineItem[]): number {
+  return new Set(items.map((item) => item.customerId)).size;
 }
 
 // ISO dates sort chronologically as plain strings.

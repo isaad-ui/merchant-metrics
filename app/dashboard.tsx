@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { isToolUIPart } from "ai";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChartResult, ChatMessage } from "@/lib/metric-tools";
 import { Chart, ChartSkeleton } from "./charts";
 
@@ -20,10 +20,12 @@ export function Dashboard() {
   const [input, setInput] = useState("");
   const { messages, sendMessage, regenerate, stop, status, error } =
     useChat<ChatMessage>();
+  const [askedAt, setAskedAt] = useState<number>();
   const busy = status === "submitted" || status === "streaming";
 
   function ask(question: string) {
     if (busy || !question.trim()) return;
+    setAskedAt(startTime());
     sendMessage({ text: question.trim() });
     setInput("");
   }
@@ -88,7 +90,11 @@ export function Dashboard() {
                 turn={turn}
                 loading={latest && busy}
                 error={latest ? error : undefined}
-                onRetry={() => regenerate()}
+                askedAt={askedAt}
+                onRetry={() => {
+                  setAskedAt(startTime());
+                  regenerate();
+                }}
               />
             );
           })
@@ -102,11 +108,13 @@ function Answer({
   turn,
   loading,
   error,
+  askedAt,
   onRetry,
 }: {
   turn: Turn;
   loading: boolean;
   error?: Error;
+  askedAt?: number;
   onRetry: () => void;
 }) {
   const parts = turn.answer.flatMap((message) => message.parts);
@@ -163,7 +171,34 @@ function Answer({
           </button>
         </div>
       )}
+      {chart && <ChartTime askedAt={askedAt} />}
     </article>
+  );
+}
+
+/** Only set when the page address has ?timing=1, so visitors see no timer. */
+function startTime(): number | undefined {
+  const timing = new URLSearchParams(window.location.search).get("timing");
+  return timing === "1" ? performance.now() : undefined;
+}
+
+/** Added to the page together with the chart, so it stops as the chart appears. */
+function ChartTime({ askedAt }: { askedAt?: number }) {
+  // Keeps its own question's start when a later question is asked.
+  const [start] = useState(askedAt);
+  const [seconds, setSeconds] = useState<number>();
+
+  useEffect(() => {
+    if (start === undefined) return;
+    const elapsed = (performance.now() - start) / 1000;
+    const frame = requestAnimationFrame(() => setSeconds(elapsed));
+    return () => cancelAnimationFrame(frame);
+  }, [start]);
+
+  return seconds === undefined ? null : (
+    <p className="mt-4 text-sm text-muted tabular-nums">
+      First chart: {seconds.toFixed(3)} seconds
+    </p>
   );
 }
 
