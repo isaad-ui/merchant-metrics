@@ -22,7 +22,7 @@ const phrases: [string, DateRange][] = [
   ["last month", getLastMonth()],
   ["last 7 days", getLastDays(7)],
   ["last 14 days, last couple of weeks", getLastDays(14)],
-  ["last 30 days, lately, recently, or no dates given", getLastDays(30)],
+  ["last 30 days, lately, recently, right now, rn, currently, or no dates given", getLastDays(30)],
   ["last 4 weeks", getLastWeeks(4)],
   ["last 8 weeks", getLastWeeks(8)],
   ["since summer, since Labor Day, this season, this fall", getSince("2025-09-01")],
