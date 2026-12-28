@@ -95,8 +95,14 @@ const category = z
   .enum(PRODUCT_CATEGORIES)
   .optional()
   .describe(
-    "Only when the merchant names a type of product. Jackets, coats, parkas and puffers are Outerwear; jeans and chinos are Bottoms; tees, shirts, hoodies and sweatshirts are Tops; sweaters and cardigans are Knitwear; beanies, gloves and scarves are Accessories. Leave out when the type fits none of these, such as shoes or boots.",
-  );
+    "Only when the merchant names a type of product, and only one of these five. Jackets, coats, parkas and puffers are Outerwear; jeans and chinos are Bottoms; tees, shirts, hoodies and sweatshirts are Tops; sweaters and cardigans are Knitwear; beanies, gloves and scarves are Accessories. Leave out when the type fits none of these, such as shoes or boots.",
+  )
+  // A type the store does not have means no filter, not a failed question.
+  // `ctx` is missing when the schema is described to the model.
+  .catch((ctx) => {
+    const sent = String(ctx?.value).trim().toLowerCase();
+    return PRODUCT_CATEGORIES.find((name) => name.toLowerCase() === sent);
+  });
 
 const inOrder = ({ startDate, endDate }: DateRange) => startDate <= endDate;
 const orderMessage = "startDate must be on or before endDate.";
@@ -270,7 +276,9 @@ export function createMetricTools() {
             .enum(["item", "product", "category", "day", "week", "month"])
             .describe(
               "product to rank what is returned most: always use it when the merchant says 'most', 'top', 'worst' or asks for a ranking, such as 'which coats got returned most', and for 'returns by product'. item to list each thing that came back, only when there is no ranking word, such as 'which jackets came back' or 'what was returned'. category to compare types of product. day, week or month for a trend. Use week for 'how are returns doing' and for whether returns or refunds are high, bad or going up, unless the merchant names another period.",
-            ),
+            )
+            // "Return rate" can lead a model to send "total" or "rate" here.
+            .catch("week"),
           category,
         })
         .refine(inOrder, orderMessage),
