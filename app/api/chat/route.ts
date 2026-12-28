@@ -3,6 +3,7 @@ import {
   APICallError,
   convertToModelMessages,
   createUIMessageStreamResponse,
+  InvalidToolInputError,
   isStepCount,
   RetryError,
   safeValidateUIMessages,
@@ -11,6 +12,7 @@ import {
 } from "ai";
 import { chatInstructions } from "@/lib/chat-instructions";
 import { createMetricTools } from "@/lib/metric-tools";
+import { DATE_PROBLEM } from "@/lib/date-ranges";
 
 export async function POST(request: Request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -63,6 +65,12 @@ export async function POST(request: Request) {
 
 function describeError(error: unknown): string {
   console.error(error);
+  if (InvalidToolInputError.isInstance(error)) {
+    // The page looks for DATE_PROBLEM to decide whether to blame the dates.
+    return error.message.includes(DATE_PROBLEM)
+      ? `${DATE_PROBLEM} they are not real or not in the order history.`
+      : "The tool could not use this request.";
+  }
   const cause = RetryError.isInstance(error) ? error.lastError : error;
   const status = APICallError.isInstance(cause) ? cause.statusCode : undefined;
   if (status === 401) return "OpenRouter rejected the API key.";

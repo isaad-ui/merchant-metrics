@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { isToolUIPart } from "ai";
 import { useEffect, useState } from "react";
 import type { ChartResult, ChatMessage } from "@/lib/metric-tools";
+import { DATE_PROBLEM } from "@/lib/date-ranges";
 import { Chart, ChartSkeleton } from "./charts";
 
 const EXAMPLES = [
@@ -125,8 +126,7 @@ function Answer({
   const tools = parts.filter(isToolUIPart);
   const done = tools.find((part) => part.state === "output-available");
   const chart = done?.output as ChartResult | undefined;
-  const failed =
-    !chart && tools.some((part) => part.state === "output-error");
+  const problem = tools.find((part) => part.state === "output-error");
 
   return (
     <article
@@ -153,9 +153,11 @@ function Answer({
         )}
         {!loading && !error && !text && !chart && (
           <p className="mt-3 text-muted">
-            {failed
-              ? "The orders could not be read for those dates. Try asking for dates between 1 May and 27 October 2025."
-              : "No answer came back. Try asking again."}
+            {!problem
+              ? "No answer came back. Try asking again."
+              : problem.errorText?.includes(DATE_PROBLEM)
+                ? "The orders could not be read for those dates. Try asking for dates between 1 May and 27 October 2025."
+                : "That question could not be turned into a chart. Try asking it another way."}
           </p>
         )}
       </div>
