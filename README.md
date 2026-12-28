@@ -114,16 +114,45 @@ Claude Code gave the setup steps, ran the questions on the live page and recorde
 
 ### Acceptance results
 
-Run on the live page on 24 December 2026, in a new browser session with no sign-in. These are 6 of the 20 questions in Erik Vogt's acceptance set: one on winter jackets, one for each other main metric, and one the data cannot answer.
+All 20 questions in Erik Vogt's acceptance set, run by hand on the live page on 28 December 2026 with `?timing=1`. The dates are the ones the page showed. The tool is read from the chart that appeared.
 
-| ID | Question | Tool called | Dates sent | Correct call | No crash | First chart |
+| ID | Question | Tool called | Dates shown | Correct call | No crash | First chart |
 |---|---|---|---|---|---|---|
-| AQ-03 | which jackets came back the most last week | `returns` | 2025-10-20 to 2025-10-26 | Yes | Yes | 2.8 s |
-| AQ-02 | best sellers this season | `bestSellers` | 2025-09-01 to 2025-10-27 | Yes | Yes | 2.5 s |
-| AQ-13 | revenue by wk recently | `totalSales` | 2025-09-28 to 2025-10-27 | Yes | Yes | 3.3 s |
-| AQ-08 | how are returns doing | `returns` | 2025-09-28 to 2025-10-27 | Yes | Yes | 4.2 s |
-| AQ-18 | repeat customer share | `repeatCustomerRate` | 2025-09-28 to 2025-10-27 | Yes | Yes | 5.0 s (just over) |
-| AQ-07 | what's my ad spend on Meta this month | None | None | Not yet tested | Yes | No answer: daily model limit reached |
+| AQ-01 | sales last 30 days online store only | `totalSales` | 27 Sept to 26 Oct | Yes | Yes | 4.550 s |
+| AQ-02 | best sellers this season | `bestSellers` | 1 Sept to 26 Oct | Yes | Yes | 3.631 s |
+| AQ-03 | which jackets came back the most last week | `returns` | 20 to 26 Oct | Yes | Yes | 4.431 s |
+| AQ-04 | are repeat customers growing since summer | `repeatCustomerRate` | 1 Sept to 26 Oct | Yes | Yes | 5.096 s |
+| AQ-05 | sales and returns on jackets last week | `returns` | 20 to 26 Oct | Yes | Yes | 6.951 s |
+| AQ-06 | top 5 hoodies in august | `bestSellers` | 1 to 31 Aug | Yes | Yes | 11.151 s |
+| AQ-07 | what's my ad spend on Meta this month | None | None | Yes | Yes | No chart expected |
+| AQ-08 | how are returns doing | `returns` | 27 Sept to 26 Oct | Yes | Yes | 5.129 s |
+| AQ-09 | how much did i make since labor day | `totalSales` | 1 Sept to 26 Oct | Yes | Yes | 8.857 s |
+| AQ-10 | how many ppl bought twice in october | None | None | **No** | Yes | No chart |
+| AQ-11 | what's selling rn | `bestSellers` | 20 to 26 Oct | Unclear | Yes | 7.377 s |
+| AQ-12 | return rate on boots lately? | Refused | None | **No** | Yes | No chart |
+| AQ-13 | revenue by wk recently | `totalSales` | 27 Sept to 26 Oct | Yes | Yes | 4.368 s |
+| AQ-14 | repeat buyers lately on beanies and scarves | `repeatCustomerRate` | 27 Sept to 26 Oct | Yes | Yes | 7.198 s |
+| AQ-15 | which sweaters sell best | `bestSellers` | 27 Sept to 26 Oct | Yes | Yes | 6.270 s |
+| AQ-16 | top return reasons for jakets in september | `returns` | 1 to 30 Sept | Yes | Yes | 9.532 s |
+| AQ-17 | whats my pos vs online split | `totalSales` | 27 Sept to 26 Oct | Yes | Yes | 3.455 s |
+| AQ-18 | repeat customer share | `repeatCustomerRate` | 27 Sept to 26 Oct | Yes | Yes | 3.253 s |
+| AQ-19 | refunds been bad lately? | `returns` | 27 Sept to 26 Oct | Yes | Yes | 4.070 s |
+| AQ-20 | how many fleece vests do i have left in stock | None | None | Yes | Yes | No chart expected |
+
+**Against Erik's pass marks:**
+
+- **Correct calls:** 17 of 20, with 2 wrong and 1 unclear. The pass mark is 18, so this is not a pass yet.
+- **Crashes:** none, which passes.
+- **First chart under 5.0 seconds:** 7 of the 16 charts. The pass mark is every question, so this does not pass.
+
+**What went wrong:**
+
+- **AQ-10:** the model said it could not tell and drew no chart, instead of showing repeat customers.
+- **AQ-12:** the tool refused the model's request, and the page wrongly blamed the dates.
+- **AQ-11:** the model read "rn" as last week. The default for vague dates is the last 30 days.
+- **AQ-08:** the call was right, but the summary said "the week before" about a return two weeks earlier.
+
+An earlier run on 24 December 2026 covered 6 of the questions: 5 correct, and AQ-07 not answered because the daily model limit was reached.
 
 ![Bar chart for "which jackets came back the most last week", with a tooltip on Alpine Down Parka showing 3 returned: one too small, one too large, one defective](docs/jacket-returns-tooltip.png)
 
@@ -131,20 +160,12 @@ Run on the live page on 24 December 2026, in a new browser session with no sign-
 
 **Winter jacket returns:** 4 came back in the week of 20 to 26 October: 3 Alpine Down Parkas (too small, too large, defective) and 1 Northridge Insulated Jacket (too small).
 
-**Against Erik's pass marks:**
-
-- **Correct calls:** 5 of the 6 questions run. The pass mark is 18 of all 20, so this is not a full pass.
-- **Crashes:** none.
-- **First chart under 5.0 seconds:** 4 of the 5 charts. AQ-18 took 5.004 seconds.
-
 **Fixed after this run, not yet rerun on the live page:**
 
-- "Last 30 days" and "since" a date now end on 26 October, the last full day, to match Erik's set (AQ-01, AQ-09). The table above shows the earlier dates.
-- Sales can now be limited to one sales channel or compared across all of them (AQ-01, AQ-17).
-- Best sellers and repeat customers can now be limited to one product category (AQ-14, AQ-15).
-- The model now gets the list of products in the order history. For a product the store has not sold, such as boots or hoodies, it should still show the closest chart and say what is missing (AQ-06, AQ-12).
-- Questions about refunds being high or going up now point to returns by week, not net sales. "The most" now points to a ranking.
-- Repeat customer results now send the number of customers, so the summary describes a share of customers, not of orders.
+- Questions about people who bought twice now point to the repeat customer rate, and the summary should say it counts customers who had bought before (AQ-10).
+- A product type the store does not have is ignored, and the chart covers the whole store. The page blames the dates only when the dates are the problem (AQ-12).
+- "Right now", "rn" and "currently" now mean the last 30 days (AQ-11).
+- For a trend, code sends the latest period, the one before it and the change, so the model does not compare periods itself (AQ-08).
 
 **Known gaps:**
 
@@ -152,12 +173,14 @@ Run on the live page on 24 December 2026, in a new browser session with no sign-
 - The product filter works by category, not by single product type. A question about beanies is answered for all Accessories, which also includes gloves.
 - The order history has no hoodies, boots or scarves, so those questions show the closest category or the whole store.
 - There is no return rate, only a count of returned items.
+- Repeat customers are people who had bought before. The tool does not count exactly how many times someone bought.
+- The first chart is often slower than 5 seconds.
 - Total sales, net sales, total orders and average order value cannot be filtered by product category.
-- The model writes the summary under each chart and can word it loosely. For AQ-02 it said "orders" where the chart shows units.
+- The model writes the summary under each chart and can word it loosely.
 
 ### Timing the first chart
 
-Add `?timing=1` to the page address to show the seconds from pressing Ask to the first chart, under each answer. Without it, the timer stays hidden.
+Add `?timing=1` to the page address to show the seconds from pressing Ask to the first chart, under each answer. It also names the model that picked the chart and the one that wrote the summary, with how many tokens each spent on reasoning when the model reports it. Without it, all of this stays hidden.
 
 ## Dashboard
 
@@ -236,7 +259,7 @@ Every tool takes `startDate` and `endDate`. All except `bestSellers` also take `
 
 ### One call, exact dates
 
-- **Dates:** code works out the exact dates for phrases such as "last week" and "last 8 weeks" and lists them in the instructions, so the model copies them instead of calculating. The tools reject dates that are not real or fall outside 1 May to 27 October 2025.
+- **Dates:** code works out the exact dates for phrases such as "last week" and "last 8 weeks" and lists them in the instructions, so the model copies them instead of calculating. The tools reject dates that are not real or fall outside 1 May to 27 October 2025. An unknown product category is ignored instead.
 - **One call:** the model gets one step to call a tool and one to write the answer. A second call in the same question is refused.
 
 ### What a tool returns
@@ -250,6 +273,7 @@ For "which jackets came back last week", the `returns` tool gives:
   "endDate": "2025-10-26",
   "chart": "table",
   "unit": "count",
+  "covers": "Outerwear",
   "categoryProducts": ["Alpine Down Parka", "Harbor Rain Shell", "Northridge Insulated Jacket"],
   "counts": { "total": 4, "byProduct": { "Alpine Down Parka": 3, "Northridge Insulated Jacket": 1 } },
   "data": [
@@ -261,7 +285,7 @@ For "which jackets came back last week", the `returns` tool gives:
 }
 ```
 
-`counts` gives the model the totals, so it never counts the rows itself. `categoryProducts` lists everything the category covers, so the summary can say when it is wider than the merchant's word. `chart` tells the page how to draw it: `table`, `bar`, `line`, `column`, `stacked` or `number`.
+`counts` gives the model the totals, so it never counts the rows itself. `categoryProducts` lists everything the category covers, so the summary can say when it is wider than the merchant's word. `covers` is either that category or "the whole store". A trend also has `comparison`, with the latest period, the one before it and the change. `chart` tells the page how to draw it: `table`, `bar`, `line`, `column`, `stacked` or `number`.
 
 ### Questions it cannot answer
 
