@@ -11,8 +11,13 @@ import {
   toUIMessageStream,
 } from "ai";
 import { chatInstructions } from "@/lib/chat-instructions";
-import { createMetricTools } from "@/lib/metric-tools";
 import { DATE_PROBLEM } from "@/lib/date-ranges";
+import {
+  createMetricTools,
+  type ChatMessage,
+  type ChatMetadata,
+} from "@/lib/metric-tools";
+
 
 export async function POST(request: Request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -32,6 +37,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+
+  const steps: NonNullable<ChatMetadata["steps"]> = [];
 
   const result = streamText({
     model: createOpenRouter({ apiKey }).chat(modelId, {
@@ -55,10 +62,19 @@ export async function POST(request: Request) {
   });
 
   return createUIMessageStreamResponse({
-    stream: toUIMessageStream({
+    stream: toUIMessageStream<ReturnType<typeof createMetricTools>, ChatMessage>({
       stream: result.stream,
       sendReasoning: false,
       onError: describeError,
+      // Shown on the page only when its address has ?timing=1.
+      messageMetadata: ({ part }) => {
+        if (part.type !== "finish-step") return;
+        steps.push({
+          model: part.response.modelId,
+          reasoningTokens: part.usage.outputTokenDetails.reasoningTokens,
+        });
+        return { steps: [...steps] };
+      },
     }),
   });
 }

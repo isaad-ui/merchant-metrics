@@ -429,8 +429,13 @@ export function createMetricTools() {
   };
 }
 
+/** One entry per model request: the first picks the tool, the second writes. */
+export type ChatMetadata = {
+  steps?: { model: string; reasoningTokens?: number }[];
+};
+
 export type ChatMessage = UIMessage<
-  unknown,
+  ChatMetadata,
   UIDataTypes,
   InferUITools<ReturnType<typeof createMetricTools>>
 >;

@@ -3,8 +3,12 @@
 import { useChat } from "@ai-sdk/react";
 import { isToolUIPart } from "ai";
 import { useEffect, useState } from "react";
-import type { ChartResult, ChatMessage } from "@/lib/metric-tools";
 import { DATE_PROBLEM } from "@/lib/date-ranges";
+import type {
+  ChartResult,
+  ChatMessage,
+  ChatMetadata,
+} from "@/lib/metric-tools";
 import { Chart, ChartSkeleton } from "./charts";
 
 const EXAMPLES = [
@@ -127,6 +131,7 @@ function Answer({
   const done = tools.find((part) => part.state === "output-available");
   const chart = done?.output as ChartResult | undefined;
   const problem = tools.find((part) => part.state === "output-error");
+  const steps = turn.answer.flatMap((message) => message.metadata?.steps ?? []);
 
   return (
     <article
@@ -173,7 +178,7 @@ function Answer({
           </button>
         </div>
       )}
-      {chart && <ChartTime askedAt={askedAt} />}
+      {chart && <ChartTime askedAt={askedAt} steps={steps} />}
     </article>
   );
 }
@@ -185,7 +190,13 @@ function startTime(): number | undefined {
 }
 
 /** Added to the page together with the chart, so it stops as the chart appears. */
-function ChartTime({ askedAt }: { askedAt?: number }) {
+function ChartTime({
+  askedAt,
+  steps,
+}: {
+  askedAt?: number;
+  steps: NonNullable<ChatMetadata["steps"]>;
+}) {
   // Keeps its own question's start when a later question is asked.
   const [start] = useState(askedAt);
   const [seconds, setSeconds] = useState<number>();
@@ -198,9 +209,16 @@ function ChartTime({ askedAt }: { askedAt?: number }) {
   }, [start]);
 
   return seconds === undefined ? null : (
-    <p className="mt-4 text-sm text-muted tabular-nums">
-      First chart: {seconds.toFixed(3)} seconds
-    </p>
+    <div className="mt-4 text-sm text-muted tabular-nums">
+      <p>First chart: {seconds.toFixed(3)} seconds</p>
+      {steps.map(({ model, reasoningTokens }, index) => (
+        <p key={index}>
+          {index === 0 ? "Picked the chart" : "Wrote the summary"}: {model}
+          {reasoningTokens !== undefined &&
+            `, ${reasoningTokens.toLocaleString("en-US")} reasoning tokens`}
+        </p>
+      ))}
+    </div>
   );
 }
 
