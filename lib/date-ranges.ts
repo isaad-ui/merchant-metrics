@@ -9,6 +9,12 @@ export const DATA_TODAY = new Date(2025, 9, 27);
 /** First day the order history covers. */
 export const DATA_START = "2025-05-01";
 
+/**
+ * Part of every message about refused dates, so the page can tell a problem
+ * with the dates from any other problem.
+ */
+export const DATE_PROBLEM = "Problem with the dates:";
+
 export type DateRange = { startDate: string; endDate: string };
 
 export type Interval = "day" | "week" | "month";

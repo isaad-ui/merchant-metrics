@@ -5,6 +5,7 @@ import { tool, type InferUITools, type UIDataTypes, type UIMessage } from "ai";
 import { z } from "zod";
 import {
   DATA_START,
+  DATE_PROBLEM,
   getThisWeek,
   splitRange,
   type DateRange,
@@ -68,17 +69,17 @@ const DATA_END = getThisWeek().endDate;
 
 const isoDate = (description: string) =>
   z
-    .string()
+    .string(`${DATE_PROBLEM} a date is missing.`)
     .refine((date) => {
       const parsed = new Date(`${date}T00:00:00Z`);
       return (
         !Number.isNaN(parsed.getTime()) &&
         parsed.toISOString().slice(0, 10) === date
       );
-    }, "Use a real date written as YYYY-MM-DD.")
+    }, `${DATE_PROBLEM} use a real date written as YYYY-MM-DD.`)
     .refine(
       (date) => date >= DATA_START && date <= DATA_END,
-      `The order history only covers ${DATA_START} to ${DATA_END}.`,
+      `${DATE_PROBLEM} the order history only covers ${DATA_START} to ${DATA_END}.`,
     )
     .describe(`${description}, as YYYY-MM-DD. Included in the result.`);
 
@@ -107,7 +108,7 @@ const category = z
   });
 
 const inOrder = ({ startDate, endDate }: DateRange) => startDate <= endDate;
-const orderMessage = "startDate must be on or before endDate.";
+const orderMessage = `${DATE_PROBLEM} startDate must be on or before endDate.`;
 
 const trendInput = z
   .object({ ...dates, groupBy: interval })
