@@ -41,6 +41,15 @@ export type ChartResult = {
    * merchant's word, and this lets the summary say so.
    */
   categoryProducts?: string[];
+  /**
+   * The last two periods of a trend and the difference between them, so the
+   * model never has to work out which period came before.
+   */
+  comparison?: {
+    latest: { period: string; value: number | null };
+    previous: { period: string; value: number | null };
+    change: number | null;
+  };
   /** One entry per bar, point or row. */
   data: ChartPoint[];
 };
@@ -133,18 +142,34 @@ function overTime(
 ): ChartResult {
   const range = { startDate, endDate };
   const periods = groupBy === "total" ? [range] : splitRange(range, groupBy);
+  const data = periods.map((period) => ({
+    label:
+      period.startDate === period.endDate
+        ? period.startDate
+        : `${period.startDate} to ${period.endDate}`,
+    ...measure(period),
+  }));
   return {
     metric,
     ...range,
     chart: groupBy === "total" ? "number" : trendChart,
     unit,
-    data: periods.map((period) => ({
-      label:
-        period.startDate === period.endDate
-          ? period.startDate
-          : `${period.startDate} to ${period.endDate}`,
-      ...measure(period),
-    })),
+    ...(data.length > 1 && { comparison: compareLastTwo(data) }),
+    data,
+  };
+}
+
+function compareLastTwo(data: ChartPoint[]): ChartResult["comparison"] {
+  const [previous, latest] = data
+    .slice(-2)
+    .map(({ label, value }) => ({ period: label, value }));
+  return {
+    latest,
+    previous,
+    change:
+      latest.value === null || previous.value === null
+        ? null
+        : round(latest.value - previous.value),
   };
 }
 

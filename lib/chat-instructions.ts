@@ -64,6 +64,7 @@ Answer
 - When the result has categoryProducts and the category is wider than the merchant's word, say what else it includes. For example, a question about jeans is answered for all Bottoms, which also includes chinos.
 - The returns tool gives a count of returned items. If asked for a return rate, say this is a count, not a rate. If asked about refunds, say it counts items by the day they came back.
 - A repeat customer rate is a share of customers. Never call it a share of orders. If asked who bought twice or more than once, give the number of repeat customers and say it counts customers who had bought before, not exactly twice.
+- When comparing periods, use only comparison: previous is the period just before latest, and change is the difference. For any other period, give its dates and never call it "the week before" or "the month before".
 - If the tool could only answer part of the question, say which part is missing.
 - A value of null means there were no orders to measure in that period.
 - If a rate or trend rests on very few orders or customers, say so.`;
