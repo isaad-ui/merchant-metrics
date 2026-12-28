@@ -18,6 +18,7 @@ import {
   type ChatMetadata,
 } from "@/lib/metric-tools";
 
+const EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh"] as const;
 
 export async function POST(request: Request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -38,11 +39,16 @@ export async function POST(request: Request) {
     );
   }
 
+  // Optional. Without it, each model reasons as much as it does by default.
+  const effort = EFFORTS.find(
+    (name) => name === process.env.OPENROUTER_REASONING_EFFORT?.trim(),
+  );
   const steps: NonNullable<ChatMetadata["steps"]> = [];
 
   const result = streamText({
     model: createOpenRouter({ apiKey }).chat(modelId, {
       parallelToolCalls: false,
+      ...(effort && { reasoning: { effort } }),
       // Free models are often busy, so OpenRouter tries these next.
       models: process.env.OPENROUTER_FALLBACK_MODELS?.split(",")
         .map((id) => id.trim())

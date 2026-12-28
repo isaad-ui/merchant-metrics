@@ -202,6 +202,7 @@ If a question cannot be answered, the placeholder gives way to a sentence saying
 1. Copy `.env.example` to `.env.local`.
 2. Create a key at [openrouter.ai/keys](https://openrouter.ai/keys) and set `OPENROUTER_API_KEY`. Git ignores `.env.local`, so the key stays off GitHub.
 3. `OPENROUTER_MODEL` is set to the free `particle-ai/particle-1:free`. Free models are often busy, so OpenRouter tries the ones in `OPENROUTER_FALLBACK_MODELS` next. You can use any [free model that supports tools](https://openrouter.ai/models?max_price=0&supported_parameters=tools).
+4. `OPENROUTER_REASONING_EFFORT` is optional. It sets how much a model reasons before it answers: `none`, `minimal`, `low`, `medium`, `high` or `xhigh`. Lower should be faster but may pick the wrong tool more often. Without it, each model uses its own default, which is `high` for Particle-1.
 
 ### Ask a question
 
