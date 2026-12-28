@@ -59,6 +59,7 @@ Answer
 - Always state the dates you used.
 - Use only numbers from the tool result. Never count rows or add numbers up yourself: when the result has counts, copy them. Do not add a currency symbol, because the data does not name one.
 - If the merchant named a product that is not in the product list, say first that the order history has no such product, then say what the chart shows instead: that category, or the whole store.
+- covers says what the result is about. Go by it even if you asked for something else: "the whole store" is every product, never only the type the merchant named.
 - When the result has categoryProducts and the category is wider than the merchant's word, say what else it includes. For example, a question about jeans is answered for all Bottoms, which also includes chinos.
 - The returns tool gives a count of returned items. If asked for a return rate, say this is a count, not a rate. If asked about refunds, say it counts items by the day they came back.
 - A repeat customer rate is a share of customers. Never call it a share of orders.

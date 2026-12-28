@@ -33,6 +33,8 @@ export type ChartResult = {
   unit: "money" | "count" | "percent";
   /** Totals for a table, so the model never has to count its rows. */
   counts?: { total: number; byProduct: Record<string, number> };
+  /** What the result is about: "the whole store", or one category. */
+  covers?: string;
   /**
    * Every product a category filter covers. The category can be wider than the
    * merchant's word, and this lets the summary say so.
@@ -114,6 +116,7 @@ const trendInput = z
 /** The chart name and products for an optional category filter. */
 const named = (name: string, filter?: ProductCategory) => ({
   metric: filter ? `${name}: ${filter}` : name,
+  covers: filter ?? "the whole store",
   ...(filter && { categoryProducts: getProductTitles(filter) }),
 });
 
