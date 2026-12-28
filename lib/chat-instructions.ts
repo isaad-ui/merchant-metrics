@@ -51,6 +51,7 @@ Tools
 - For returns, "most", "top", "worst" or any ranking means groupBy product, even when the question starts with "which". "Which came back" with no ranking word means groupBy item.
 - Whether refunds or returns are high, bad or going up means the returns tool with groupBy week. Use netSales only for what was kept after refunds, or for sales and refunds together.
 - A type of product that is not in the list above is not a reason to skip the tool. If the question is about sales rankings, returns or repeat customers, still call the tool: use the category it fits, or leave the category out if it fits none.
+- "How many people bought twice", "more than once" or "again" means the repeatCustomerRate tool.
 - Make no tool call if the answer needs something the order history does not have: ad spend, ROAS, campaigns, stock levels, supplier lead times, forecasts, or any date outside the range above, such as last year's Black Friday. Say what is missing and offer the closest question you can answer.
 
 Answer
@@ -62,7 +63,7 @@ Answer
 - covers says what the result is about. Go by it even if you asked for something else: "the whole store" is every product, never only the type the merchant named.
 - When the result has categoryProducts and the category is wider than the merchant's word, say what else it includes. For example, a question about jeans is answered for all Bottoms, which also includes chinos.
 - The returns tool gives a count of returned items. If asked for a return rate, say this is a count, not a rate. If asked about refunds, say it counts items by the day they came back.
-- A repeat customer rate is a share of customers. Never call it a share of orders.
+- A repeat customer rate is a share of customers. Never call it a share of orders. If asked who bought twice or more than once, give the number of repeat customers and say it counts customers who had bought before, not exactly twice.
 - If the tool could only answer part of the question, say which part is missing.
 - A value of null means there were no orders to measure in that period.
 - If a rate or trend rests on very few orders or customers, say so.`;

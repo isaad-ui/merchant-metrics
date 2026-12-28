@@ -229,7 +229,7 @@ The descriptions in [`lib/metric-tools.ts`](lib/metric-tools.ts) are based on th
 | `netSales` | "are returns eating my sales" |
 | `totalOrders` | "how many orders did we get last week" |
 | `averageOrderValue` | "how much do people spend per order" |
-| `repeatCustomerRate` | "are repeat customers growing", "repeat customer share by month" |
+| `repeatCustomerRate` | "are repeat customers growing", "repeat customer share by month", "how many people bought twice" |
 
 Every tool takes `startDate` and `endDate`. All except `bestSellers` also take `groupBy`, for example to show a trend by day, week or month, `returns`, `bestSellers` and `repeatCustomerRate` can be limited to one product category, and `totalSales` to one sales channel.
 

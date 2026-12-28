@@ -379,7 +379,7 @@ export function createMetricTools() {
 
     repeatCustomerRate: tool({
       description:
-        "What share of customers had bought from the store before, with how many there were. It is a share of customers, not of orders. For questions like 'are repeat customers growing', 'repeat customer share by month', 'what % are returning customers', 'do people who buy sweaters come back' or 'are more people ordering a second time'. Can be limited to customers who bought one type of product. 'Returning customers' means people buying again, not product returns. It cannot say how many times someone came back.",
+        "What share of customers had bought from the store before, with how many there were. It is a share of customers, not of orders. For questions like 'are repeat customers growing', 'repeat customer share by month', 'what % are returning customers', 'do people who buy sweaters come back', 'are more people ordering a second time', 'how many people bought twice' or 'who bought more than once'. Can be limited to customers who bought one type of product. 'Returning customers' means people buying again, not product returns. It counts customers who had bought before, not exactly how many times: still use it for those questions and say so.",
       inputSchema: z
         .object({ ...dates, groupBy: interval, category })
         .refine(inOrder, orderMessage),

@@ -27,6 +27,8 @@ Repeat customers divided by all unique customers who ordered in the same date ra
 
 It can be limited to one `product_category`. Then both numbers count only customers who bought something in that category in the date range.
 
+A repeat customer had bought before. The data does not say exactly how many times, so "bought twice" is answered with this metric and the summary says so.
+
 ### Average Order Value
 Total sales divided by the number of unique orders.
 
