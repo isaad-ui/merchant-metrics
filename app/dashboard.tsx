@@ -1,7 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { isToolUIPart } from "ai";
+import { getToolName, isToolUIPart } from "ai";
 import { useEffect, useState } from "react";
 import { DATE_PROBLEM } from "@/lib/date-ranges";
 import type {
@@ -9,7 +9,7 @@ import type {
   ChatMessage,
   ChatMetadata,
 } from "@/lib/metric-tools";
-import { Chart, ChartSkeleton } from "./charts";
+import { Chart, ChartSkeleton, rangeLabel } from "./charts";
 
 const EXAMPLES = [
   "Which jackets came back last week?",
@@ -140,7 +140,10 @@ function Answer({
     >
       <h2 className="text-lg font-semibold">{turn.question}</h2>
       {chart ? (
-        <Chart result={chart} />
+        <>
+          {done && <HowItWasRead tool={getToolName(done)} result={chart} />}
+          <Chart result={chart} />
+        </>
       ) : (
         loading &&
         !text && (
@@ -180,6 +183,28 @@ function Answer({
       )}
       {chart && <ChartTime askedAt={askedAt} steps={steps} />}
     </article>
+  );
+}
+
+/** Which tool and dates the chart rests on, so the merchant can check them. */
+function HowItWasRead({ tool, result }: { tool: string; result: ChartResult }) {
+  const facts = [
+    ["Tool used", tool],
+    ["Dates read", rangeLabel(`${result.startDate} to ${result.endDate}`)],
+    [
+      "Read from",
+      result.datesFrom === "question" ? "your question" : "our default dates",
+    ],
+  ];
+  return (
+    <dl className="mt-3 mb-5 grid gap-2 sm:grid-cols-3">
+      {facts.map(([name, value]) => (
+        <div key={name} className="rounded-lg border border-line px-3 py-2">
+          <dt className="text-xs text-muted">{name}</dt>
+          <dd className="font-semibold break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

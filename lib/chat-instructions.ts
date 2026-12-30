@@ -1,5 +1,6 @@
 import {
   DATA_START,
+  getDefaultRange,
   getLastDays,
   getLastMonth,
   getLastWeek,
@@ -22,7 +23,7 @@ const phrases: [string, DateRange][] = [
   ["last month", getLastMonth()],
   ["last 7 days", getLastDays(7)],
   ["last 14 days, last couple of weeks", getLastDays(14)],
-  ["last 30 days, lately, recently, right now, rn, currently, or no dates given", getLastDays(30)],
+  ["last 30 days, lately, recently, right now, rn, currently, or no dates given", getDefaultRange()],
   ["last 4 weeks", getLastWeeks(4)],
   ["last 8 weeks", getLastWeeks(8)],
   ["since summer, since Labor Day, this season, this fall", getSince("2025-09-01")],
@@ -40,7 +41,7 @@ Dates
 Today is ${today}, a Monday. The order history covers ${DATA_START} to ${today} and nothing else.
 Copy the dates for the merchant's phrase from this list:
 ${phrases.map(([phrase, range]) => `- ${phrase}: ${range.startDate} to ${range.endDate}`).join("\n")}
-"Last Sunday" is ${getLastWeek().endDate}. If the merchant names exact dates, use those. For "since" another date, end on ${getSince(DATA_START).endDate}, the last full day.
+"Last Sunday" is ${getLastWeek().endDate}. If the merchant names exact dates, use those. Set datesFrom to question when the merchant names a period, such as "last week", "in august" or "last 30 days". Set it to default when they give no dates or only a vague word, such as "recently", "lately" or "rn". For "since" another date, end on ${getSince(DATA_START).endDate}, the last full day.
 
 Products
 These are all the products in the order history:

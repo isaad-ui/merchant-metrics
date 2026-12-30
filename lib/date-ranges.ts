@@ -58,6 +58,9 @@ export function getLastDays(days: number, today = DATA_TODAY): DateRange {
   };
 }
 
+/** Used when a question is vague about its dates, or gives none. */
+export const getDefaultRange = () => getLastDays(30);
+
 /** From a date up to yesterday, the last full day. */
 export function getSince(startDate: string, today = DATA_TODAY): DateRange {
   return { startDate, endDate: dayInMonthOf(today, today.getDate() - 1) };

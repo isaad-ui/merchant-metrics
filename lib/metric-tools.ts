@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
   DATA_START,
   DATE_PROBLEM,
+  getDefaultRange,
   getThisWeek,
   splitRange,
   type DateRange,
@@ -22,6 +23,8 @@ export type ChartResult = {
   metric: string;
   startDate: string;
   endDate: string;
+  /** Whether the merchant named the dates, or the default was used. */
+  datesFrom?: "question" | "default";
   /**
    * - number: one figure
    * - line: an amount or rate over time
@@ -95,6 +98,12 @@ const isoDate = (description: string) =>
 const dates = {
   startDate: isoDate("First day"),
   endDate: isoDate("Last day"),
+  datesFrom: z
+    .enum(["question", "default"])
+    .describe(
+      "question when the merchant names a period, such as 'last week', 'in august', 'since labor day' or 'last 30 days'. default when they give no dates or only a vague word, such as 'recently', 'lately' or 'rn'.",
+    )
+    .catch("default"),
 };
 
 const interval = z
@@ -137,7 +146,11 @@ function overTime(
   metric: string,
   unit: ChartResult["unit"],
   trendChart: "line" | "column" | "stacked",
-  { startDate, endDate, groupBy }: z.infer<typeof trendInput>,
+  {
+    startDate,
+    endDate,
+    groupBy,
+  }: Omit<z.infer<typeof trendInput>, "datesFrom">,
   measure: (range: DateRange) => Omit<ChartPoint, "label">,
 ): ChartResult {
   const range = { startDate, endDate };
@@ -174,17 +187,39 @@ function compareLastTwo(data: ChartPoint[]): ChartResult["comparison"] {
 }
 
 /**
+ * Only the default ranges can come from the default, so any other dates must
+ * have come from the question, whatever the model says.
+ */
+function whereDatesCameFrom({
+  startDate,
+  endDate,
+  datesFrom,
+}: DateRange & Pick<ChartResult, "datesFrom">): ChartResult["datesFrom"] {
+  const defaults = [
+    getDefaultRange(),
+    { startDate: DATA_START, endDate: DATA_END },
+  ];
+  return defaults.some(
+    (range) => range.startDate === startDate && range.endDate === endDate,
+  )
+    ? datesFrom
+    : "question";
+}
+
+/**
  * Build a fresh set for each question: once one tool has run, any other call
  * is refused, even if a model ignores the request not to call in parallel.
  */
 export function createMetricTools() {
   let used = false;
   const once =
-    <Input>(run: (input: Input) => ChartResult) =>
+    <Input extends DateRange & Pick<ChartResult, "datesFrom">>(
+      run: (input: Input) => ChartResult,
+    ) =>
     (input: Input): ChartResult => {
       if (used) throw new Error("Only one tool call is allowed per question.");
       used = true;
-      return run(input);
+      return { ...run(input), datesFrom: whereDatesCameFrom(input) };
     };
 
   return {

@@ -188,6 +188,16 @@ The home page is the dashboard. A merchant types a question, such as "Which jack
 
 ![The dashboard answering "Which jackets came back last week?" with a table of four returned items: three Alpine Down Parkas and one Northridge Insulated Jacket](docs/dashboard.png)
 
+### How each question was read
+
+Three boxes above every chart show how the question was read:
+
+- **Tool used:** the metric tool the model picked.
+- **Dates read:** the exact dates in the chart.
+- **Read from:** "your question" when the merchant named a period, such as "last week". "Our default dates" when they gave no dates or only a vague word, such as "recently".
+
+The model says whether the merchant named a period. Code overrides it when the dates are not one of the defaults, because those dates can only have come from the question.
+
 ### Chart shape for each metric
 
 | Metric | Shape | Why |
@@ -255,7 +265,7 @@ The descriptions in [`lib/metric-tools.ts`](lib/metric-tools.ts) are based on th
 | `averageOrderValue` | "how much do people spend per order" |
 | `repeatCustomerRate` | "are repeat customers growing", "repeat customer share by month", "how many people bought twice" |
 
-Every tool takes `startDate` and `endDate`. All except `bestSellers` also take `groupBy`, for example to show a trend by day, week or month, `returns`, `bestSellers` and `repeatCustomerRate` can be limited to one product category, and `totalSales` to one sales channel.
+Every tool takes `startDate`, `endDate` and `datesFrom`. All except `bestSellers` also take `groupBy`, for example to show a trend by day, week or month, `returns`, `bestSellers` and `repeatCustomerRate` can be limited to one product category, and `totalSales` to one sales channel.
 
 ### One call, exact dates
 
@@ -271,6 +281,7 @@ For "which jackets came back last week", the `returns` tool gives:
   "metric": "Returns: Outerwear",
   "startDate": "2025-10-20",
   "endDate": "2025-10-26",
+  "datesFrom": "question",
   "chart": "table",
   "unit": "count",
   "covers": "Outerwear",

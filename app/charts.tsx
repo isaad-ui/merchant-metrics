@@ -573,7 +573,7 @@ function shortDate(date: string, options?: Intl.DateTimeFormatOptions): string {
 }
 
 /** "2025-10-20 to 2025-10-26" becomes "20 Oct to 26 Oct". */
-function rangeLabel(label: string): string {
+export function rangeLabel(label: string): string {
   if (!isDates(label)) return label;
   const [start, end] = label.split(" to ");
   return !end || start === end
