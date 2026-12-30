@@ -6,6 +6,8 @@ The data is a Shopify order export covering May to October 2025, in [`data/`](da
 
 **Live dashboard:** [merchant-metrics-rho.vercel.app](https://merchant-metrics-rho.vercel.app). It opens for anyone, with no sign-in.
 
+**Live dashboard with the timer on:** [merchant-metrics-rho.vercel.app/?timing=1](https://merchant-metrics-rho.vercel.app/?timing=1). It shows how long the first chart took and which model answered.
+
 ## Metrics and why they matter
 
 | Metric | Function | What it measures | Why merchants need it |
@@ -180,7 +182,7 @@ The run on 28 December 2026 had 17 of 20 right.
 
 ### Timing the first chart
 
-Add `?timing=1` to the page address to show the seconds from pressing Ask to the first chart, under each answer. It also names the model that picked the chart and the one that wrote the summary, with how many tokens each spent on reasoning when the model reports it. Without it, all of this stays hidden.
+Open [the live page with the timer on](https://merchant-metrics-rho.vercel.app/?timing=1), or add `?timing=1` to the page address, to show the seconds from pressing Ask to the first chart, under each answer. It also names the model that picked the chart and the one that wrote the summary, with how many tokens each spent on reasoning when the model reports it. Without it, all of this stays hidden.
 
 ## Dashboard
 
