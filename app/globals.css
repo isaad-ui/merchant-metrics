@@ -23,19 +23,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: #101010;
-    --surface: #191919;
-    --foreground: #efefef;
-    --muted: #9c9c9c;
-    --line: #333333;
-    --series-1: #338ced;
-    --series-2: #e76624;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);

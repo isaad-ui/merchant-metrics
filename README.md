@@ -186,7 +186,9 @@ Add `?timing=1` to the page address to show the seconds from pressing Ask to the
 
 The home page is the dashboard. A merchant types a question, such as "Which jackets came back last week?", and the answer is drawn as a chart with a short summary underneath.
 
-![The dashboard answering "Which jackets came back last week?" with a table of four returned items: three Alpine Down Parkas and one Northridge Insulated Jacket](docs/dashboard.png)
+![The dashboard answering "Which jackets came back last week?" with three boxes for the tool, dates and where the dates came from, above a table of four returned items: three Alpine Down Parkas and one Northridge Insulated Jacket](docs/dashboard.png)
+
+*Captured on a local copy that replays an answer recorded earlier from the model. The table is drawn from the order history.*
 
 ### How each question was read
 
